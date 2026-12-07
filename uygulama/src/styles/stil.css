@@ -1589,3 +1589,131 @@ details summary {
 .tablo .durum {
     margin-left: 6px;
 }
+
+/* =========================================================
+   Telefon uyumu
+   ========================================================= */
+
+/* Filtre aç/kapa düğmesi yalnız dar ekranda görünür */
+.filtre-ac-dugmesi {
+    display: none;
+}
+
+/* Grafikler dar ekranda taşmasın */
+.grafikler {
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+
+@media (max-width: 800px) {
+    .filtre-ac-dugmesi {
+        display: block;
+        margin-top: 12px;
+    }
+
+    .filtre-ayrintilari {
+        display: none;
+    }
+
+    .filtre-ayrintilari.acik {
+        display: block;
+    }
+}
+
+@media (max-width: 600px) {
+    /* iOS, 16px'ten küçük yazı kutusuna odaklanınca sayfayı yakınlaştırır */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="search"],
+    input[type="url"],
+    input[type="number"],
+    input[type="datetime-local"],
+    select,
+    textarea,
+    .liste-ust select {
+        font-size: 16px;
+    }
+
+    /* Parmakla dokunması kolay seçim satırları */
+    .filtre-paneli fieldset label,
+    .tek-secim {
+        padding: 6px 0;
+    }
+
+    .ana-menu a,
+    .ana-menu button {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .panel,
+    .detay-icerik {
+        padding: 16px;
+    }
+
+    .sohbet {
+        max-height: 60vh;
+    }
+
+    .bildirim-listesi li {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    /* Tablolar telefonda kartlara dönüşür */
+    .tablo-kapsayici {
+        overflow: visible;
+        border: none;
+        background: none;
+    }
+
+    .tablo thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .tablo,
+    .tablo tbody,
+    .tablo tr,
+    .tablo td {
+        display: block;
+    }
+
+    .tablo tr {
+        margin-bottom: 12px;
+        padding: 8px 0;
+        background-color: var(--beyaz);
+        border: 1px solid var(--kenarlik);
+        border-radius: var(--kose);
+    }
+
+    .tablo td,
+    .tablo tr:last-child td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 14px;
+        border: none;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    .tablo td[data-etiket]::before {
+        content: attr(data-etiket);
+        flex-shrink: 0;
+        color: var(--yazi-soluk);
+        font-weight: bold;
+        text-align: left;
+    }
+
+    .tablo td:not([data-etiket]) {
+        justify-content: flex-end;
+    }
+
+    .tablo td:empty {
+        display: none;
+    }
+}

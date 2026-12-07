@@ -53,15 +53,17 @@ function Basvurularim({ profil }) {
         <tbody>
           {basvurular.data.map((b) => (
             <tr key={b.id}>
-              <td>
+              <td data-etiket="Proje">
                 {b.proje ? (
                   <Link to={`/projeler/${b.proje.id}`}>{b.proje.baslik}</Link>
                 ) : (
                   "Silinmiş proje"
                 )}
               </td>
-              <td>{format(new Date(b.olusturulma), "d MMM yyyy", { locale: tr })}</td>
-              <td>
+              <td data-etiket="Tarih">
+                {format(new Date(b.olusturulma), "d MMM yyyy", { locale: tr })}
+              </td>
+              <td data-etiket="Durum">
                 <span className={`durum ${BASVURU_SINIFI[b.durum]}`}>
                   {BASVURU_DURUMU[b.durum]}
                 </span>

@@ -137,18 +137,18 @@ function Kullanicilar({ sadeceBekleyenMentorler }) {
             <tbody>
               {liste.map((k) => (
                 <tr key={k.id} className={k.askida ? "askida-satir" : undefined}>
-                  <td>
+                  <td data-etiket="Ad Soyad">
                     {k.adSoyad}
                     {k.askida && <span className="durum durum-bitti">Askıda</span>}
                   </td>
-                  <td>{k.eposta}</td>
-                  <td>
+                  <td data-etiket="E-posta">{k.eposta}</td>
+                  <td data-etiket="Rol">
                     {ROL_ADI[k.rol]}
                     {k.rol === "mentor" && (
                       <small className="soluk"> · {MENTOR_DURUMU[k.mentorDurumu]}</small>
                     )}
                   </td>
-                  <td className="kucuk-yazi">
+                  <td className="kucuk-yazi" data-etiket="Bilgi">
                     {k.rol === "mentor"
                       ? `${k.unvan ?? "-"}, ${k.uzmanlik ?? "-"}, ${k.deneyimYili ?? "?"} yıl`
                       : format(new Date(k.kayit), "d MMM yyyy", { locale: tr })}

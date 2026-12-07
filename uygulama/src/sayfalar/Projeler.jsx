@@ -21,6 +21,8 @@ export default function Projeler() {
   const [sadeceBosYer, setSadeceBosYer] = useState(false);
   const [siralama, setSiralama] = useState("yeni");
   const [sayfa, setSayfa] = useState(1);
+  // Telefonda filtreler varsayılan olarak kapalı; listeyi itmesin
+  const [filtrelerAcik, setFiltrelerAcik] = useState(false);
 
   const tumBeceriler = useMemo(() => {
     const adlar = new Set((projeler.data ?? []).flatMap((p) => p.beceriler.map((b) => b.ad)));
@@ -67,6 +69,8 @@ export default function Projeler() {
     setSayfa(1);
   }
 
+  const seciliFiltre = beceriler.length + (durum !== "tumu") + sadeceBosYer;
+
   return (
     <div className="kapsayici">
       <div className="sayfa-baslik baslik-satiri">
@@ -96,52 +100,68 @@ export default function Projeler() {
             placeholder="Proje adı, açıklama veya beceri..."
           />
 
-          <fieldset>
-            <legend>Beceriler</legend>
-            {tumBeceriler.map((ad) => (
-              <label key={ad}>
-                <input
-                  type="checkbox"
-                  checked={beceriler.includes(ad)}
-                  onChange={(e) => beceriDegistir(ad, e.target.checked)}
-                />{" "}
-                {ad}
-              </label>
-            ))}
-          </fieldset>
-
-          <fieldset>
-            <legend>Durum</legend>
-            {[
-              ["tumu", "Tümü"],
-              ["open", "Açık"],
-              ["in_progress", "Devam ediyor"],
-              ["completed", "Tamamlandı"],
-            ].map(([deger, yazi]) => (
-              <label key={deger}>
-                <input
-                  type="radio"
-                  name="durum"
-                  checked={durum === deger}
-                  onChange={() => degistir(setDurum)(deger)}
-                />{" "}
-                {yazi}
-              </label>
-            ))}
-          </fieldset>
-
-          <label className="tek-secim">
-            <input
-              type="checkbox"
-              checked={sadeceBosYer}
-              onChange={(e) => degistir(setSadeceBosYer)(e.target.checked)}
-            />{" "}
-            Sadece boş yeri olanlar
-          </label>
-
-          <button type="button" className="buton buton-cizgili buton-tam" onClick={temizle}>
-            Filtreleri Temizle
+          <button
+            type="button"
+            className="buton buton-cizgili buton-tam filtre-ac-dugmesi"
+            aria-expanded={filtrelerAcik}
+            aria-controls="filtre-ayrintilari"
+            onClick={() => setFiltrelerAcik(!filtrelerAcik)}
+          >
+            {filtrelerAcik ? "Filtreleri gizle" : "Beceri ve durum filtreleri"}
+            {seciliFiltre > 0 && ` (${seciliFiltre} seçili)`}
           </button>
+
+          <div
+            id="filtre-ayrintilari"
+            className={`filtre-ayrintilari${filtrelerAcik ? " acik" : ""}`}
+          >
+            <fieldset>
+              <legend>Beceriler</legend>
+              {tumBeceriler.map((ad) => (
+                <label key={ad}>
+                  <input
+                    type="checkbox"
+                    checked={beceriler.includes(ad)}
+                    onChange={(e) => beceriDegistir(ad, e.target.checked)}
+                  />{" "}
+                  {ad}
+                </label>
+              ))}
+            </fieldset>
+
+            <fieldset>
+              <legend>Durum</legend>
+              {[
+                ["tumu", "Tümü"],
+                ["open", "Açık"],
+                ["in_progress", "Devam ediyor"],
+                ["completed", "Tamamlandı"],
+              ].map(([deger, yazi]) => (
+                <label key={deger}>
+                  <input
+                    type="radio"
+                    name="durum"
+                    checked={durum === deger}
+                    onChange={() => degistir(setDurum)(deger)}
+                  />{" "}
+                  {yazi}
+                </label>
+              ))}
+            </fieldset>
+
+            <label className="tek-secim">
+              <input
+                type="checkbox"
+                checked={sadeceBosYer}
+                onChange={(e) => degistir(setSadeceBosYer)(e.target.checked)}
+              />{" "}
+              Sadece boş yeri olanlar
+            </label>
+
+            <button type="button" className="buton buton-cizgili buton-tam" onClick={temizle}>
+              Filtreleri Temizle
+            </button>
+          </div>
         </aside>
 
         <section aria-labelledby="sonuc-sayisi">
