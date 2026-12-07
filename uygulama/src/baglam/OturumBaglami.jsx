@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { supabase, hataMetni } from "../lib/supabase";
 import { profilGetir } from "../api/profiller";
+import { soruAyarla } from "../api/guvenlik";
 
 const OturumBaglami = createContext(null);
 
@@ -86,7 +87,15 @@ export function OturumSaglayici({ children }) {
       },
     });
     if (error) throw new Error(hataMetni(error));
-    return Boolean(data.session);
+    if (!data.session) return false;
+
+    // Şifremi unuttum için güvenlik sorusu; kaydedilemezse hesap yine açılır, Profilim'den eklenir
+    try {
+      await soruAyarla({ ...veri, mevcutSifre: veri.sifre });
+    } catch {
+      toast.error("Güvenlik sorun kaydedilemedi. Profilim sayfasından ekleyebilirsin.");
+    }
+    return true;
   }
 
   async function cikisYap() {

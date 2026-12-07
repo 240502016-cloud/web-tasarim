@@ -1,7 +1,7 @@
 // Giriş gerektiren sayfaların, veritabanından gelen gerçek biçimdeki veriyle
 // hatasız çizildiğini ve role göre doğru bölümleri gösterdiğini test eder.
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KIMLIK, girisYapmisOl, sahteSupabase } from "../test/sahteSupabase";
@@ -74,6 +74,7 @@ describe("öğrenci", () => {
     expect(await screen.findByRole("heading", { name: "Profilim" })).toBeInTheDocument();
     expect(screen.getByLabelText("Ad Soyad")).toHaveValue("Ayşe Yılmaz");
     expect(await screen.findByLabelText("JavaScript seviyesi")).toHaveValue("4");
+    expect(await screen.findByText("Doğduğun şehir neresi?")).toBeInTheDocument();
   });
 });
 
@@ -126,5 +127,24 @@ describe("yönetici", () => {
   test("öğrenci yönetim paneline giremez", async () => {
     ciz("/yonetim", KIMLIK.can);
     expect(await screen.findByRole("heading", { name: /Doğru proje/ })).toBeInTheDocument();
+  });
+});
+
+describe("şifremi unuttum", () => {
+  test("e-postadan güvenlik sorusu gelir; yanlış cevapta kalan hak gösterilir", async () => {
+    ciz("/sifremi-unuttum", null);
+    fireEvent.change(await screen.findByLabelText("KOSTÜ e-postası"), {
+      target: { value: "240502016@kocaelisaglik.edu.tr" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Devam Et" }));
+    expect(await screen.findByText("İlk evcil hayvanının adı ne?")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Cevabın"), { target: { value: "Pamuk" } });
+    fireEvent.change(screen.getByLabelText("Yeni şifre"), { target: { value: "yeniSifre9" } });
+    fireEvent.change(screen.getByLabelText("Yeni şifre (tekrar)"), {
+      target: { value: "yeniSifre9" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Şifreyi Değiştir" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("4 deneme hakkın kaldı");
   });
 });

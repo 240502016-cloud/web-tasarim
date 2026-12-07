@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { BOLUMLER, UZMANLIK_ALANLARI, kayitSemasi } from "../lib/dogrulama";
+import { BOLUMLER, GUVENLIK_SORULARI, UZMANLIK_ALANLARI, kayitSemasi } from "../lib/dogrulama";
 import { useOturum } from "../baglam/OturumBaglami";
 import FormAlani from "../bilesenler/FormAlani";
 
@@ -181,6 +181,28 @@ export default function Kayit() {
 
               <FormAlani id="sifre" etiket="Şifre" hata={errors.sifre} ipucu={SIFRE_IPUCU}>
                 <input type="password" autoComplete="new-password" {...register("sifre")} />
+              </FormAlani>
+
+              <FormAlani
+                id="guvenlikSorusu"
+                etiket="Güvenlik sorusu"
+                hata={errors.guvenlikSorusu}
+                ipucu="Şifreni unutursan bu soruyla yeni şifre belirlersin."
+              >
+                <select {...register("guvenlikSorusu")}>
+                  <option value="">Seçiniz</option>
+                  {GUVENLIK_SORULARI.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </FormAlani>
+              <FormAlani
+                id="guvenlikCevabi"
+                etiket="Cevabın"
+                hata={errors.guvenlikCevabi}
+                ipucu="Büyük/küçük harf önemli değil. Başkalarının tahmin edemeyeceği bir cevap seç."
+              >
+                <input type="text" autoComplete="off" {...register("guvenlikCevabi")} />
               </FormAlani>
 
               <label className="onay">

@@ -7,6 +7,7 @@ import {
   ogrenciEpostasiHatasi,
   personelEpostasiMi,
   projeSemasi,
+  soruylaSifirlamaSemasi,
 } from "./dogrulama";
 import { projeleriFiltrele } from "./filtre";
 import { basHarfler, kucukHarf } from "./metin";
@@ -48,6 +49,8 @@ describe("e-posta ve kayıt doğrulama", () => {
     kvkk: true,
     bolum: "Bilgisayar Mühendisliği",
     sinif: "3",
+    guvenlikSorusu: "İlk evcil hayvanının adı ne?",
+    guvenlikCevabi: "Boncuk",
   };
 
   test("geçerli öğrenci kaydı kabul edilir", () => {
@@ -76,6 +79,8 @@ describe("e-posta ve kayıt doğrulama", () => {
       uzmanlik: "Web Geliştirme",
       deneyimYili: 5,
       kapasite: 2,
+      guvenlikSorusu: "Doğduğun şehir neresi?",
+      guvenlikCevabi: "Kocaeli",
     };
     expect(kayitSemasi.safeParse(mentor).success).toBe(true);
     expect(kayitSemasi.safeParse({ ...mentor, kapasite: 9 }).success).toBe(false);
@@ -95,6 +100,26 @@ describe("e-posta ve kayıt doğrulama", () => {
     });
     expect(sonuc.success).toBe(false);
     expect(sonuc.error.issues[0].path).toEqual(["sinif"]);
+  });
+
+  test("kayıtta güvenlik sorusu ve en az 2 karakterlik cevap zorunlu", () => {
+    const sonuc = kayitSemasi.safeParse({ ...ogrenci, guvenlikSorusu: "", guvenlikCevabi: " a " });
+    const alanlar = sonuc.error.issues.map((h) => h.path[0]).sort();
+    expect(alanlar).toEqual(["guvenlikCevabi", "guvenlikSorusu"]);
+  });
+
+  test("şifremi unuttum: yeni şifre kurala uymalı ve tekrarıyla aynı olmalı", () => {
+    const sifirla = (v) =>
+      soruylaSifirlamaSemasi.safeParse({
+        cevap: "Boncuk",
+        sifre: "yeniSifre9",
+        sifreTekrar: "yeniSifre9",
+        ...v,
+      });
+    expect(sifirla({}).success).toBe(true);
+    expect(sifirla({ sifreTekrar: "baska123" }).error.issues[0].path).toEqual(["sifreTekrar"]);
+    expect(sifirla({ sifre: "abcde", sifreTekrar: "abcde" }).success).toBe(false);
+    expect(sifirla({ cevap: " " }).success).toBe(false);
   });
 
   test("giriş yalnız KOSTÜ adresiyle yapılır", () => {

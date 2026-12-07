@@ -61,12 +61,32 @@ const aralik = (en, enFazla) => {
   return z.number(mesaj).int(mesaj).min(en, mesaj).max(enFazla, mesaj);
 };
 
+// Şifremi unuttum için güvenlik soruları (e-posta gönderimi olmadan şifre sıfırlama)
+export const GUVENLIK_SORULARI = [
+  "İlkokul öğretmeninin soyadı ne?",
+  "İlk evcil hayvanının adı ne?",
+  "Annenin kızlık soyadı ne?",
+  "Doğduğun şehir neresi?",
+  "Çocukken en sevdiğin yemek neydi?",
+  "En yakın çocukluk arkadaşının adı ne?",
+];
+
+export const guvenlikAlanlari = {
+  guvenlikSorusu: z.string().min(1, "Bir güvenlik sorusu seç."),
+  guvenlikCevabi: z
+    .string()
+    .trim()
+    .min(2, "Cevap en az 2 karakter olmalı.")
+    .max(100, "Cevap en fazla 100 karakter olabilir."),
+};
+
 const ortakAlanlar = {
   adSoyad: z.string().trim().min(3, "Ad soyad en az 3 karakter olmalı."),
   sifre: z
     .string()
     .regex(SIFRE_KURALI, "Şifre en az 8 karakter olmalı; en az bir harf ve bir rakam içermeli."),
   kvkk: z.literal(true, "Devam etmek için aydınlatma metnini onaylamalısınız."),
+  ...guvenlikAlanlari,
 };
 
 // Role göre iki ayrı şema: tüm alan hataları aynı anda gösterilebilsin
@@ -182,3 +202,23 @@ export const BASVURU_DURUMU = {
   rejected: "Reddedildi",
   withdrawn: "Geri çekildi",
 };
+
+// Profilim: güvenlik sorusunu belirleme/değiştirme
+export const guvenlikSorusuSemasi = z.object({
+  ...guvenlikAlanlari,
+  mevcutSifre: z.string().min(1, "Mevcut şifreni gir."),
+});
+
+// Şifremi unuttum, ikinci adım
+export const soruylaSifirlamaSemasi = z
+  .object({
+    cevap: z.string().trim().min(1, "Cevabını yaz."),
+    sifre: z
+      .string()
+      .regex(SIFRE_KURALI, "Şifre en az 8 karakter olmalı; en az bir harf ve bir rakam içermeli."),
+    sifreTekrar: z.string(),
+  })
+  .refine((v) => v.sifre === v.sifreTekrar, {
+    path: ["sifreTekrar"],
+    message: "Şifreler aynı değil.",
+  });

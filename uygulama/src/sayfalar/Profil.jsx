@@ -7,7 +7,14 @@ import toast from "react-hot-toast";
 import { useOturum } from "../baglam/OturumBaglami";
 import { becerileriGetir } from "../api/beceriler";
 import { becerileriKaydet, hesabiSil, profilGuncelle } from "../api/profiller";
-import { BOLUMLER, UZMANLIK_ALANLARI, profilSemalari } from "../lib/dogrulama";
+import { soruAyarla, sorumuGetir } from "../api/guvenlik";
+import {
+  BOLUMLER,
+  GUVENLIK_SORULARI,
+  UZMANLIK_ALANLARI,
+  guvenlikSorusuSemasi,
+  profilSemalari,
+} from "../lib/dogrulama";
 import FormAlani from "../bilesenler/FormAlani";
 import BeceriSecici from "../bilesenler/BeceriSecici";
 import { Yukleniyor } from "../bilesenler/Durumlar";
@@ -172,6 +179,94 @@ function BecerilerBolumu({ profil, onKaydet }) {
   );
 }
 
+// Şifremi unuttum için güvenlik sorusu: cevap gösterilmez, yalnız yenisi belirlenir
+function GuvenlikSorusuBolumu() {
+  const soru = useQuery({ queryKey: ["guvenlik-sorum"], queryFn: sorumuGetir });
+  const [duzenleniyor, setDuzenleniyor] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(guvenlikSorusuSemasi) });
+
+  async function kaydet(veri) {
+    try {
+      await soruAyarla(veri);
+      toast.success("Güvenlik sorun kaydedildi.");
+      reset();
+      setDuzenleniyor(false);
+      soru.refetch();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  }
+
+  if (soru.isPending) return <Yukleniyor />;
+
+  if (!duzenleniyor)
+    return (
+      <>
+        {soru.data ? (
+          <p>
+            Sorun: <strong>{soru.data}</strong>
+          </p>
+        ) : (
+          <p className="uyari-kutusu" role="status">
+            Henüz güvenlik sorun yok. Şifreni unutursan sıfırlayabilmek için bir soru belirle.
+          </p>
+        )}
+        <button type="button" className="buton buton-cizgili" onClick={() => setDuzenleniyor(true)}>
+          {soru.data ? "Soruyu Değiştir" : "Güvenlik Sorusu Belirle"}
+        </button>
+      </>
+    );
+
+  return (
+    <form className="form" onSubmit={handleSubmit(kaydet)} noValidate>
+      <FormAlani id="guvenlikSorusu" etiket="Güvenlik sorusu" hata={errors.guvenlikSorusu}>
+        <select defaultValue={soru.data ?? ""} {...register("guvenlikSorusu")}>
+          <option value="">Seçiniz</option>
+          {GUVENLIK_SORULARI.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+      </FormAlani>
+      <FormAlani
+        id="guvenlikCevabi"
+        etiket="Cevabın"
+        hata={errors.guvenlikCevabi}
+        ipucu="Büyük/küçük harf önemli değil."
+      >
+        <input type="text" autoComplete="off" {...register("guvenlikCevabi")} />
+      </FormAlani>
+      <FormAlani
+        id="mevcutSifre"
+        etiket="Mevcut şifren"
+        hata={errors.mevcutSifre}
+        ipucu="Hesabını korumak için soruyu değiştirirken şifren de sorulur."
+      >
+        <input type="password" autoComplete="current-password" {...register("mevcutSifre")} />
+      </FormAlani>
+      <div className="buton-satiri">
+        <button type="submit" className="buton" disabled={isSubmitting}>
+          Kaydet
+        </button>
+        <button
+          type="button"
+          className="buton buton-cizgili"
+          onClick={() => {
+            reset();
+            setDuzenleniyor(false);
+          }}
+        >
+          Vazgeç
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function Profil() {
   const { profil, profilYenile, kullanici } = useOturum();
   const navigate = useNavigate();
@@ -228,6 +323,11 @@ export default function Profil() {
           {profil.rol === "mentor" ? "Uzmanlık Alanlarım" : "Becerilerim"}
         </h2>
         <BecerilerBolumu profil={profil} onKaydet={profilYenile} />
+      </section>
+
+      <section className="panel alt-bosluk" aria-labelledby="guvenlik-baslik">
+        <h2 id="guvenlik-baslik">Güvenlik Sorusu</h2>
+        <GuvenlikSorusuBolumu />
       </section>
 
       <section className="panel tehlikeli-bolge" aria-labelledby="hesap-baslik">
