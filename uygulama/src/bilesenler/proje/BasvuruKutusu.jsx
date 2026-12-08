@@ -1,7 +1,11 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { basvuruDurumuDegistir, basvuruGonder, benimBasvurularim } from "../../api/basvurular";
+import { davetEdildimMi } from "../../api/davetler";
+import { basvuruFormunaGit } from "../../lib/basvuru";
 import { BASVURU_DURUMU, basvuruSemasi } from "../../lib/dogrulama";
 import { useIslem } from "../../lib/useIslem";
 import FormAlani from "../FormAlani";
@@ -13,14 +17,25 @@ export default function BasvuruKutusu({ proje, profil }) {
     queryKey: ["basvurularim", profil.id],
     queryFn: () => benimBasvurularim(profil.id),
   });
+  const davet = useQuery({
+    queryKey: ["davet", proje.id, profil.id],
+    queryFn: () => davetEdildimMi(proje.id, profil.id),
+  });
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm({ resolver: zodResolver(basvuruSemasi) });
+  const konum = useLocation();
+  const hazir = !basvurular.isPending;
 
-  if (basvurular.isPending) return null;
+  // Karttaki "Başvur" düğmesiyle gelindiyse (#basvur) forma kaydır
+  useEffect(() => {
+    if (hazir && konum.hash === "#basvur") basvuruFormunaGit();
+  }, [hazir, konum.hash]);
+
+  if (!hazir) return null;
 
   // Bu projeye yapılan en son başvuru
   const sonBasvuru = basvurular.data?.find((b) => b.proje?.id === proje.id);
@@ -28,7 +43,7 @@ export default function BasvuruKutusu({ proje, profil }) {
 
   if (sonBasvuru?.durum === "pending") {
     return (
-      <div className="ayrik-form">
+      <div className="ayrik-form" id="basvur">
         <h2>Başvurun</h2>
         <p>
           Durum: <span className="durum durum-devam">{BASVURU_DURUMU.pending}</span>
@@ -53,7 +68,7 @@ export default function BasvuruKutusu({ proje, profil }) {
 
   if (proje.durum !== "open" || dolu) {
     return (
-      <p className="bilgi-kutusu ust-bosluk">
+      <p className="bilgi-kutusu ust-bosluk" id="basvur">
         {dolu ? "Takım dolu, bu projeye şu an başvuru alınmıyor." : "Bu proje başvuruya kapalı."}
       </p>
     );
@@ -68,8 +83,13 @@ export default function BasvuruKutusu({ proje, profil }) {
   }
 
   return (
-    <form className="form ayrik-form" onSubmit={handleSubmit(gonder)} noValidate>
+    <form className="form ayrik-form" id="basvur" onSubmit={handleSubmit(gonder)} noValidate>
       <h2>Projeye Başvur</h2>
+      {davet.data && (
+        <p className="bilgi-kutusu">
+          Proje lideri seni bu projeye davet etti. Katılmak için kısa bir mesajla başvur.
+        </p>
+      )}
       {sonBasvuru?.durum === "rejected" && (
         <p className="soluk">Önceki başvurun reddedildi. İstersen yeniden başvurabilirsin.</p>
       )}

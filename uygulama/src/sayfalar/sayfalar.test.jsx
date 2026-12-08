@@ -67,6 +67,15 @@ describe("öğrenci", () => {
     ciz(`/projeler/${KIMLIK.proje}`, KIMLIK.mehmet);
     expect(await screen.findByRole("heading", { name: "Projeye Başvur" })).toBeInTheDocument();
     expect(screen.getByLabelText("Neden bu projede yer almak istiyorsun?")).toBeInTheDocument();
+    // Üstteki Başvur düğmesi forma götürür; lider davet ettiği için bilgi kutusu görünür
+    expect(screen.getByRole("button", { name: "Başvur" })).toBeInTheDocument();
+    expect(await screen.findByText(/Proje lideri seni bu projeye davet etti/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bağlantıyı Kopyala" })).toBeInTheDocument();
+  });
+
+  test("ziyaretçi proje sayfasında Başvur'a basınca girişe yönlendirilir", async () => {
+    ciz(`/projeler/${KIMLIK.proje}`, null);
+    expect(await screen.findByRole("link", { name: "Başvur" })).toHaveAttribute("href", "/giris");
   });
 
   test("Profilim: bilgiler ve beceriler", async () => {
@@ -90,6 +99,12 @@ describe("proje lideri", () => {
       await screen.findByRole("heading", { name: "Projene Uygun Mentörler" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("%65 uygun")).toBeInTheDocument();
+    // Önerilen öğrencilerden davet edilmemiş olan davet edilebilir
+    expect(
+      await screen.findByRole("button", { name: "Elif Demir adlı öğrenciyi davet et" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Davet edildi")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Başvur" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Proje Yönetimi" })).toBeInTheDocument();
     expect(await screen.findByText("Merhaba ekip!")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Görüşmeye katıl" })).toHaveAttribute(

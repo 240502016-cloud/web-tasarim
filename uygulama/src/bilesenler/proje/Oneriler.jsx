@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { mentorOnerileri, ogrenciOnerileri } from "../../api/eslesme";
+import { davetEt, projeDavetleri } from "../../api/davetler";
+import { useIslem } from "../../lib/useIslem";
 import { basHarfler } from "../../lib/metin";
 import PuanRozeti from "../PuanRozeti";
 import { Yukleniyor } from "../Durumlar";
@@ -54,13 +56,18 @@ export function OgrenciOnerileri({ proje }) {
     queryKey: ["ogrenci-onerileri", proje.id],
     queryFn: () => ogrenciOnerileri(proje.id),
   });
+  const davetliler = useQuery({
+    queryKey: ["davetliler", proje.id],
+    queryFn: () => projeDavetleri(proje.id),
+  });
+  const { calistir, calisiyor } = useIslem();
 
   return (
     <section className="bolum" aria-labelledby="ogrenci-onerileri">
       <h2 id="ogrenci-onerileri">Projene Uygun Öğrenciler</h2>
       <p className="soluk kucuk-yazi">
-        Bu öğrenciler projenin aradığı becerilere sahip. Projeni paylaşarak başvurmalarını
-        isteyebilirsin.
+        Bu öğrenciler projenin aradığı becerilere sahip. Davet ettiğinde öğrenciye bildirim gider;
+        başvurduğunda Başvurular bölümünde görürsün.
       </p>
       {oneriler.isPending && <Yukleniyor />}
       {oneriler.data?.length === 0 && <p className="soluk">Şu an önerilecek öğrenci yok.</p>}
@@ -78,6 +85,21 @@ export function OgrenciOnerileri({ proje }) {
               </small>
               <PuanRozeti oneri={o} ozne="sahip" />
             </div>
+            {davetliler.data?.includes(o.id) ? (
+              <span className="soluk kucuk-yazi">Davet edildi</span>
+            ) : (
+              <button
+                type="button"
+                className="buton buton-kucuk"
+                disabled={calisiyor || davetliler.isPending}
+                aria-label={`${o.adSoyad} adlı öğrenciyi davet et`}
+                onClick={() =>
+                  calistir(() => davetEt(proje.id, o.id), `${o.adSoyad} projene davet edildi.`)
+                }
+              >
+                Davet Et
+              </button>
+            )}
           </li>
         ))}
       </ul>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
@@ -15,6 +16,17 @@ import TakimSohbeti from "../bilesenler/proje/TakimSohbeti";
 import { DURUM_SINIFI, DURUM_YAZISI, basHarfler } from "../lib/metin";
 import { useIslem } from "../lib/useIslem";
 import SikayetDugmesi from "../bilesenler/SikayetDugmesi";
+import { basvuruFormunaGit, basvurulabilirMi } from "../lib/basvuru";
+import { useBasvurularim } from "../lib/useBasvurularim";
+
+async function baglantiyiKopyala(id) {
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}/projeler/${id}`);
+    toast.success("Proje bağlantısı kopyalandı.");
+  } catch {
+    toast.error("Bağlantı kopyalanamadı; adres çubuğundan kopyalayabilirsin.");
+  }
+}
 
 export default function ProjeDetay() {
   const { id } = useParams();
@@ -22,6 +34,7 @@ export default function ProjeDetay() {
   const { kullanici, profil } = useOturum();
   const { calistir, calisiyor } = useIslem();
   const sorgu = useQuery({ queryKey: ["proje", id], queryFn: () => projeGetir(id) });
+  const basvuruDurumlari = useBasvurularim();
 
   if (sorgu.isPending)
     return (
@@ -70,6 +83,21 @@ export default function ProjeDetay() {
           <span className={`durum ${DURUM_SINIFI[proje.durum]}`}>{DURUM_YAZISI[proje.durum]}</span>
           <h1>{proje.baslik}</h1>
           <p className="ozet metin-satirlari">{proje.aciklama}</p>
+          {(!kullanici || profil) &&
+            basvurulabilirMi(proje, profil) &&
+            (kullanici ? (
+              <button type="button" className="buton ust-bosluk" onClick={basvuruFormunaGit}>
+                {basvuruDurumlari[proje.id] === "pending" ? "Başvurunu Gör" : "Başvur"}
+              </button>
+            ) : (
+              <Link
+                to="/giris"
+                state={{ geri: `/projeler/${proje.id}#basvur` }}
+                className="buton ust-bosluk"
+              >
+                Başvur
+              </Link>
+            ))}
 
           <section className="bolum">
             <h2>Gerekli Beceriler</h2>
@@ -218,6 +246,13 @@ export default function ProjeDetay() {
 
           {sahip && <ProjeYonetimi proje={proje} />}
           {ogrenci && !sahip && !uye && <BasvuruKutusu proje={proje} profil={profil} />}
+          <button
+            type="button"
+            className="metin-dugmesi ust-bosluk"
+            onClick={() => baglantiyiKopyala(proje.id)}
+          >
+            Bağlantıyı Kopyala
+          </button>
           {profil && !sahip && (
             <div className="ust-bosluk">
               <SikayetDugmesi profil={profil} tur="project" hedefId={proje.id} />

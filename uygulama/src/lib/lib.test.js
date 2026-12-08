@@ -13,6 +13,7 @@ import { projeleriFiltrele } from "./filtre";
 import { basHarfler, kucukHarf } from "./metin";
 import { eslesmeAciklamasi, puanSinifi } from "./eslesme";
 import { bildirimBaglantisi, bildirimMetni } from "./bildirimMetni";
+import { basvurulabilirMi } from "./basvuru";
 
 describe("e-posta ve kayıt doğrulama", () => {
   test("yalnız KOSTÜ adresleri tanınır; personel adresi öğrenci numarası olamaz", () => {
@@ -238,5 +239,33 @@ describe("metin yardımcıları", () => {
     expect(bildirimMetni("bilinmeyen")).toBe("Yeni bir bildirimin var.");
     expect(bildirimBaglantisi("application_accepted", veri)).toBe("/projeler/p1");
     expect(bildirimBaglantisi("mentor_request", veri)).toBe("/panelim");
+    expect(bildirimMetni("project_invite", veri)).toMatch(
+      /^Ali seni "Kampüs" projesine davet etti/,
+    );
+    expect(bildirimBaglantisi("project_invite", veri)).toBe("/projeler/p1");
+  });
+});
+
+describe("Başvur düğmesi", () => {
+  const proje = {
+    durum: "open",
+    uyeSayisi: 1,
+    takimBuyuklugu: 3,
+    sahipId: "lider",
+    uyeler: [{ id: "lider" }, { id: "uye" }],
+  };
+  const ogrenci = (id) => ({ id, rol: "student" });
+
+  test("ziyaretçiye ve takımda olmayan öğrenciye gösterilir", () => {
+    expect(basvurulabilirMi(proje, null)).toBe(true);
+    expect(basvurulabilirMi(proje, ogrenci("yeni"))).toBe(true);
+  });
+
+  test("lidere, üyeye, mentöre; dolu ya da kapalı projede gösterilmez", () => {
+    expect(basvurulabilirMi(proje, ogrenci("lider"))).toBe(false);
+    expect(basvurulabilirMi(proje, ogrenci("uye"))).toBe(false);
+    expect(basvurulabilirMi(proje, { id: "m", rol: "mentor" })).toBe(false);
+    expect(basvurulabilirMi({ ...proje, uyeSayisi: 3 }, null)).toBe(false);
+    expect(basvurulabilirMi({ ...proje, durum: "in_progress" }, null)).toBe(false);
   });
 });

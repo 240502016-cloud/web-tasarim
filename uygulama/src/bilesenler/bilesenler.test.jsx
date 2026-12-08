@@ -1,9 +1,36 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { KIMLIK, girisYapmisOl, sahteSupabase } from "../test/sahteSupabase";
+import { OturumSaglayici } from "../baglam/OturumBaglami";
 import ProjeKarti from "./ProjeKarti";
 import MentorKarti from "./MentorKarti";
 import PuanRozeti from "./PuanRozeti";
+
+vi.mock("../lib/supabase", () => ({
+  supabase: sahteSupabase,
+  hataMetni: (h) => h?.message ?? String(h),
+  sonuc: ({ data, error }) => {
+    if (error) throw error;
+    return data;
+  },
+}));
+
+// Kart, giriş yapan kişiye göre "Başvur" düğmesi gösterdiği için oturumla çizilir
+function kartCiz(p, kullaniciId = null) {
+  girisYapmisOl(kullaniciId);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <OturumSaglayici>
+          <ProjeKarti proje={p} />
+        </OturumSaglayici>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
 
 const proje = {
   id: "p1",
@@ -12,6 +39,8 @@ const proje = {
   durum: "open",
   takimBuyuklugu: 3,
   uyeSayisi: 3,
+  sahipId: KIMLIK.ayse,
+  uyeler: [],
   beceriler: [
     { id: 1, ad: "HTML / CSS" },
     { id: 2, ad: "JavaScript" },
@@ -19,17 +48,42 @@ const proje = {
 };
 
 describe("ProjeKarti", () => {
-  test("başlık, durum, beceriler ve detay bağlantısı görünür", () => {
-    render(<ProjeKarti proje={proje} />, { wrapper: MemoryRouter });
-    expect(screen.getByRole("heading", { name: proje.baslik })).toBeInTheDocument();
+  test("başlık, durum, beceriler ve detay bağlantısı görünür", async () => {
+    kartCiz(proje);
+    expect(await screen.findByRole("heading", { name: proje.baslik })).toBeInTheDocument();
     expect(screen.getByText("Açık")).toBeInTheDocument();
     expect(screen.getByText("JavaScript")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "İncele" })).toHaveAttribute("href", "/projeler/p1");
+    expect(screen.getByRole("link", { name: /incele/i })).toHaveAttribute("href", "/projeler/p1");
   });
 
-  test("takım doluysa belirtilir", () => {
-    render(<ProjeKarti proje={proje} />, { wrapper: MemoryRouter });
-    expect(screen.getByText(/Takım: 3 \/ 3/)).toHaveTextContent("(dolu)");
+  test("takım doluysa belirtilir ve Başvur düğmesi çıkmaz", async () => {
+    kartCiz(proje);
+    expect(await screen.findByText(/Takım: 3 \/ 3/)).toHaveTextContent("(dolu)");
+    expect(screen.queryByRole("link", { name: "Başvur" })).not.toBeInTheDocument();
+  });
+
+  test("ziyaretçi Başvur'a basınca giriş sayfasına gider", async () => {
+    kartCiz({ ...proje, uyeSayisi: 1 });
+    expect(await screen.findByRole("link", { name: "Başvur" })).toHaveAttribute("href", "/giris");
+  });
+
+  test("öğrenci Başvur'a basınca proje sayfasındaki forma gider", async () => {
+    kartCiz({ ...proje, id: "p2", uyeSayisi: 1 }, KIMLIK.mehmet);
+    expect(await screen.findByRole("link", { name: "Başvur" })).toHaveAttribute(
+      "href",
+      "/projeler/p2#basvur",
+    );
+  });
+
+  test("bekleyen başvurusu olan öğrenciye Başvuruldu gösterilir", async () => {
+    kartCiz({ ...proje, id: KIMLIK.proje, uyeSayisi: 1 }, KIMLIK.can);
+    expect(await screen.findByRole("link", { name: "Başvuruldu" })).toBeInTheDocument();
+  });
+
+  test("lider kendi projesinde Başvur görmez", async () => {
+    kartCiz({ ...proje, uyeSayisi: 1 }, KIMLIK.ayse);
+    expect(await screen.findByRole("heading", { name: proje.baslik })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Başvur" })).not.toBeInTheDocument();
   });
 });
 

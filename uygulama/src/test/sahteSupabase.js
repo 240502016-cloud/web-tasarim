@@ -116,6 +116,7 @@ const TABLOLAR = {
     },
   ],
   mentor_requests: [],
+  project_invites: [{ project_id: KIMLIK.proje, student_id: KIMLIK.mehmet }],
   meetings: [
     {
       id: "g1",
@@ -190,7 +191,28 @@ const RPC = {
       mentor_capacity: 2,
     },
   ],
-  match_students_for_project: [],
+  match_students_for_project: [
+    {
+      student_id: KIMLIK.mehmet,
+      full_name: "Mehmet Kaya",
+      department: "Bilgisayar Mühendisliği",
+      class_year: 2,
+      score: 50,
+      matched_skills: ["JavaScript"],
+      missing_skills: ["HTML / CSS"],
+      required_count: 2,
+    },
+    {
+      student_id: "77777777-7777-4777-8777-777777777777",
+      full_name: "Elif Demir",
+      department: "Yazılım Mühendisliği",
+      class_year: 3,
+      score: 100,
+      matched_skills: ["HTML / CSS", "JavaScript"],
+      missing_skills: [],
+      required_count: 2,
+    },
+  ],
   admin_stats: {
     students: 4,
     mentors: 2,

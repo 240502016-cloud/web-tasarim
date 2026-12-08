@@ -8,6 +8,8 @@ export function bildirimMetni(tur, veri = {}) {
       return `${proje} projesine yaptığın başvuru kabul edildi. Takıma hoş geldin!`;
     case "application_rejected":
       return `${proje} projesine yaptığın başvuru kabul edilmedi.`;
+    case "project_invite":
+      return `${veri.name ?? "Bir proje lideri"} seni ${proje} projesine davet etti. İncelemek ve başvurmak için tıkla.`;
     case "mentor_request":
       return `${proje} projesi için mentörlük talebi aldın.`;
     case "mentor_request_accepted":
