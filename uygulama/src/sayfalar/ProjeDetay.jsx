@@ -16,7 +16,7 @@ import TakimSohbeti from "../bilesenler/proje/TakimSohbeti";
 import { DURUM_SINIFI, DURUM_YAZISI, basHarfler } from "../lib/metin";
 import { useIslem } from "../lib/useIslem";
 import SikayetDugmesi from "../bilesenler/SikayetDugmesi";
-import { basvuruFormunaGit, basvurulabilirMi } from "../lib/basvuru";
+import { basvuruFormunaGit, basvurulabilirMi, ogrenciGibiMi } from "../lib/basvuru";
 import { useBasvurularim } from "../lib/useBasvurularim";
 
 async function baglantiyiKopyala(id) {
@@ -55,7 +55,7 @@ export default function ProjeDetay() {
   // Giriş yapan kullanıcının bu projedeki rolü
   const sahip = Boolean(profil) && profil.id === proje.sahipId;
   const uye = Boolean(profil) && proje.uyeler.some((u) => u.id === profil.id && u.rol === "member");
-  const ogrenci = profil?.rol === "student";
+  const ogrenci = ogrenciGibiMi(profil, kullanici?.email);
   const projeMentoru = Boolean(profil) && proje.mentorId === profil.id;
   const ekipte = sahip || uye || projeMentoru;
 
@@ -84,7 +84,7 @@ export default function ProjeDetay() {
           <h1>{proje.baslik}</h1>
           <p className="ozet metin-satirlari">{proje.aciklama}</p>
           {(!kullanici || profil) &&
-            basvurulabilirMi(proje, profil) &&
+            basvurulabilirMi(proje, profil, kullanici?.email) &&
             (kullanici ? (
               <button type="button" className="buton ust-bosluk" onClick={basvuruFormunaGit}>
                 {basvuruDurumlari[proje.id] === "pending" ? "Başvurunu Gör" : "Başvur"}

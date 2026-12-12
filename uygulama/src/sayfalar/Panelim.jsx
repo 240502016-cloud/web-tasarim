@@ -13,6 +13,7 @@ import ProjeKarti from "../bilesenler/ProjeKarti";
 import { BosDurum, Yukleniyor } from "../bilesenler/Durumlar";
 import { BASVURU_DURUMU } from "../lib/dogrulama";
 import { useIslem } from "../lib/useIslem";
+import { ogrenciGibiMi } from "../lib/basvuru";
 
 const BASVURU_SINIFI = {
   pending: "durum-devam",
@@ -236,7 +237,7 @@ function Projelerim({ profil }) {
 }
 
 export default function Panelim() {
-  const { profil } = useOturum();
+  const { profil, kullanici } = useOturum();
   if (!profil)
     return (
       <div className="kapsayici">
@@ -292,7 +293,7 @@ export default function Panelim() {
         <Projelerim profil={profil} />
       </section>
 
-      {profil.rol === "student" && (
+      {ogrenciGibiMi(profil, kullanici?.email) && (
         <section className="bolum-blok sol" aria-labelledby="basvurularim">
           <h2 id="basvurularim">Başvurularım</h2>
           <Basvurularim profil={profil} />

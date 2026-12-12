@@ -13,7 +13,7 @@ import { projeleriFiltrele } from "./filtre";
 import { basHarfler, kucukHarf } from "./metin";
 import { eslesmeAciklamasi, puanSinifi } from "./eslesme";
 import { bildirimBaglantisi, bildirimMetni } from "./bildirimMetni";
-import { basvurulabilirMi } from "./basvuru";
+import { basvurulabilirMi, ogrenciGibiMi } from "./basvuru";
 
 describe("e-posta ve kayıt doğrulama", () => {
   test("yalnız KOSTÜ adresleri tanınır; personel adresi öğrenci numarası olamaz", () => {
@@ -267,5 +267,14 @@ describe("Başvur düğmesi", () => {
     expect(basvurulabilirMi(proje, { id: "m", rol: "mentor" })).toBe(false);
     expect(basvurulabilirMi({ ...proje, uyeSayisi: 3 }, null)).toBe(false);
     expect(basvurulabilirMi({ ...proje, durum: "in_progress" }, null)).toBe(false);
+  });
+
+  test("öğrenci numaralı yönetici başvurabilir, personel e-postalı yönetici başvuramaz", () => {
+    const yonetici = { id: "y", rol: "admin" };
+    expect(ogrenciGibiMi(yonetici, "240502016@kocaelisaglik.edu.tr")).toBe(true);
+    expect(ogrenciGibiMi(yonetici, "kostutest@kocaelisaglik.edu.tr")).toBe(false);
+    expect(basvurulabilirMi(proje, yonetici, "240502016@kocaelisaglik.edu.tr")).toBe(true);
+    expect(basvurulabilirMi(proje, yonetici, "kostutest@kocaelisaglik.edu.tr")).toBe(false);
+    expect(ogrenciGibiMi({ id: "m", rol: "mentor" }, "240502016@kocaelisaglik.edu.tr")).toBe(false);
   });
 });

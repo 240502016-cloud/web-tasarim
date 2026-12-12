@@ -10,7 +10,7 @@ function BasvurDugmesi({ proje }) {
   const durumlar = useBasvurularim();
   // Oturum yüklenirken yanlış düğme (ziyaretçi düğmesi) bir an görünmesin
   if (yukleniyor || (kullanici && !profil)) return null;
-  if (!basvurulabilirMi(proje, profil)) return null;
+  if (!basvurulabilirMi(proje, profil, kullanici?.email)) return null;
 
   const formAdresi = `/projeler/${proje.id}#basvur`;
   if (!profil)
