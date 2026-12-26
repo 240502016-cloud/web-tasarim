@@ -2,11 +2,15 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { BOLUMLER, GUVENLIK_SORULARI, UZMANLIK_ALANLARI, kayitSemasi } from "../lib/dogrulama";
+import {
+  BOLUMLER,
+  GUVENLIK_SORULARI,
+  SIFRE_IPUCU,
+  UZMANLIK_ALANLARI,
+  kayitSemasi,
+} from "../lib/dogrulama";
 import { useOturum } from "../baglam/OturumBaglami";
 import FormAlani from "../bilesenler/FormAlani";
-
-const SIFRE_IPUCU = "En az 8 karakter; en az bir harf ve bir rakam içermeli.";
 
 export default function Kayit() {
   const [parametreler] = useSearchParams();
@@ -181,6 +185,9 @@ export default function Kayit() {
 
               <FormAlani id="sifre" etiket="Şifre" hata={errors.sifre} ipucu={SIFRE_IPUCU}>
                 <input type="password" autoComplete="new-password" {...register("sifre")} />
+              </FormAlani>
+              <FormAlani id="sifreTekrar" etiket="Şifre (tekrar)" hata={errors.sifreTekrar}>
+                <input type="password" autoComplete="new-password" {...register("sifreTekrar")} />
               </FormAlani>
 
               <FormAlani

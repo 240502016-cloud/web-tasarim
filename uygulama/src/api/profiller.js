@@ -60,7 +60,7 @@ export async function becerileriKaydet(beceriler) {
   );
 }
 
-export async function hesabiSil() {
-  sonuc(await supabase.rpc("delete_my_account"));
+export async function hesabiSil(mevcutSifre) {
+  sonuc(await supabase.rpc("delete_my_account", { p_sifre: mevcutSifre }));
   await supabase.auth.signOut();
 }

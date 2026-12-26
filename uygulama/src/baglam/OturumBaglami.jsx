@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { supabase, hataMetni } from "../lib/supabase";
 import { profilGetir } from "../api/profiller";
-import { soruAyarla } from "../api/guvenlik";
 
 const OturumBaglami = createContext(null);
 
@@ -61,8 +60,14 @@ export function OturumSaglayici({ children }) {
     if (error) throw new Error(hataMetni(error));
   }
 
-  // Dönen değer true ise oturum açıldı, false ise e-posta doğrulaması bekleniyor
+  // Dönen değer true ise oturum açıldı, false ise e-posta doğrulaması bekleniyor.
+  // Güvenlik sorusu handle_new_user tetikleyicisiyle aynı işlemde (atomik) kaydedilir (H-03).
   async function kayitOl(veri) {
+    const ortak = {
+      full_name: veri.adSoyad,
+      security_question: veri.guvenlikSorusu,
+      security_answer: veri.guvenlikCevabi,
+    };
     const { data, error } = await supabase.auth.signUp({
       email: veri.eposta,
       password: veri.sifre,
@@ -71,14 +76,14 @@ export function OturumSaglayici({ children }) {
         data:
           veri.rol === "student"
             ? {
+                ...ortak,
                 role: "student",
-                full_name: veri.adSoyad,
                 department: veri.bolum,
                 class_year: veri.sinif,
               }
             : {
+                ...ortak,
                 role: "mentor",
-                full_name: veri.adSoyad,
                 title: veri.unvan,
                 expertise: veri.uzmanlik,
                 experience_years: veri.deneyimYili,
@@ -87,15 +92,7 @@ export function OturumSaglayici({ children }) {
       },
     });
     if (error) throw new Error(hataMetni(error));
-    if (!data.session) return false;
-
-    // Şifremi unuttum için güvenlik sorusu; kaydedilemezse hesap yine açılır, Profilim'den eklenir
-    try {
-      await soruAyarla({ ...veri, mevcutSifre: veri.sifre });
-    } catch {
-      toast.error("Güvenlik sorun kaydedilemedi. Profilim sayfasından ekleyebilirsin.");
-    }
-    return true;
+    return Boolean(data.session);
   }
 
   async function cikisYap() {

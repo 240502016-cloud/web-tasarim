@@ -15,16 +15,12 @@ export async function soruAyarla({ guvenlikSorusu, guvenlikCevabi, mevcutSifre }
   );
 }
 
-// Şifremi unuttum: e-postaya ait soru (hesap ya da soru yoksa null)
-export async function soruGetir(eposta) {
-  return sonuc(await supabase.rpc("guvenlik_sorusu_getir", { p_eposta: eposta.trim() }));
-}
-
-// Dönen durum: tamam | hatali (kalan) | kilitli (dakika) | yok
-export async function soruylaSifirla(eposta, cevap, yeniSifre) {
+// Dönen durum: tamam | hatali | kilitli (dakika) | kalici_kilit
+export async function soruylaSifirla(eposta, guvenlikSorusu, cevap, yeniSifre) {
   return sonuc(
     await supabase.rpc("sifreyi_soruyla_sifirla", {
       p_eposta: eposta.trim(),
+      p_soru: guvenlikSorusu,
       p_cevap: cevap,
       p_yeni_sifre: yeniSifre,
     }),

@@ -154,8 +154,7 @@ const TABLOLAR = {
 
 const RPC = {
   guvenlik_sorum: "Doğduğun şehir neresi?",
-  guvenlik_sorusu_getir: "İlk evcil hayvanının adı ne?",
-  sifreyi_soruyla_sifirla: { durum: "hatali", kalan: 4 },
+  sifreyi_soruyla_sifirla: { durum: "hatali" },
   list_mentors: [
     {
       id: KIMLIK.deniz,

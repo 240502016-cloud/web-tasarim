@@ -46,7 +46,8 @@ describe("e-posta ve kayıt doğrulama", () => {
     rol: "student",
     adSoyad: "Ayşe Yılmaz",
     eposta: "240502016@kocaelisaglik.edu.tr",
-    sifre: "guclu123",
+    sifre: "Guclu123",
+    sifreTekrar: "Guclu123",
     kvkk: true,
     bolum: "Bilgisayar Mühendisliği",
     sinif: "3",
@@ -62,11 +63,18 @@ describe("e-posta ve kayıt doğrulama", () => {
     const sonuc = kayitSemasi.safeParse({
       ...ogrenci,
       eposta: "a@gmail.com",
-      sifre: "abcdefgh",
+      sifre: "aaaaaaa1",
+      sifreTekrar: "aaaaaaa1",
       kvkk: false,
     });
     const alanlar = sonuc.error.issues.map((h) => h.path[0]).sort();
     expect(alanlar).toEqual(["eposta", "kvkk", "sifre"]);
+  });
+
+  test("kayıtta şifre tekrarı uyuşmazsa hata verir (H-04)", () => {
+    const sonuc = kayitSemasi.safeParse({ ...ogrenci, sifreTekrar: "Baska123" });
+    expect(sonuc.success).toBe(false);
+    expect(sonuc.error.issues[0].path).toEqual(["sifreTekrar"]);
   });
 
   test("mentör KOSTÜ personel adresiyle kayıt olur; deneyim ve kapasite aralıkta olmalı", () => {
@@ -74,7 +82,8 @@ describe("e-posta ve kayıt doğrulama", () => {
       rol: "mentor",
       adSoyad: "Deniz Kaya",
       eposta: "deniz.kaya@kocaelisaglik.edu.tr",
-      sifre: "guclu123",
+      sifre: "Guclu123",
+      sifreTekrar: "Guclu123",
       kvkk: true,
       unvan: "Yazılım Mühendisi",
       uzmanlik: "Web Geliştirme",
@@ -112,15 +121,18 @@ describe("e-posta ve kayıt doğrulama", () => {
   test("şifremi unuttum: yeni şifre kurala uymalı ve tekrarıyla aynı olmalı", () => {
     const sifirla = (v) =>
       soruylaSifirlamaSemasi.safeParse({
+        eposta: "240502016@kocaelisaglik.edu.tr",
+        guvenlikSorusu: "İlk evcil hayvanının adı ne?",
         cevap: "Boncuk",
-        sifre: "yeniSifre9",
-        sifreTekrar: "yeniSifre9",
+        sifre: "YeniSifre9",
+        sifreTekrar: "YeniSifre9",
         ...v,
       });
     expect(sifirla({}).success).toBe(true);
-    expect(sifirla({ sifreTekrar: "baska123" }).error.issues[0].path).toEqual(["sifreTekrar"]);
-    expect(sifirla({ sifre: "abcde", sifreTekrar: "abcde" }).success).toBe(false);
+    expect(sifirla({ sifreTekrar: "Baska123" }).error.issues[0].path).toEqual(["sifreTekrar"]);
+    expect(sifirla({ sifre: "aaaaaaa1", sifreTekrar: "aaaaaaa1" }).success).toBe(false);
     expect(sifirla({ cevap: " " }).success).toBe(false);
+    expect(sifirla({ guvenlikSorusu: "" }).success).toBe(false);
   });
 
   test("giriş yalnız KOSTÜ adresiyle yapılır", () => {

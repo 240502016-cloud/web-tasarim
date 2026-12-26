@@ -270,6 +270,9 @@ function GuvenlikSorusuBolumu() {
 export default function Profil() {
   const { profil, profilYenile, kullanici } = useOturum();
   const navigate = useNavigate();
+  const [silmeAcik, setSilmeAcik] = useState(false);
+  const [silmeSifresi, setSilmeSifresi] = useState("");
+  const [siliniyor, setSiliniyor] = useState(false);
 
   if (!profil)
     return (
@@ -278,17 +281,25 @@ export default function Profil() {
       </div>
     );
 
-  async function sil() {
+  async function sil(e) {
+    e.preventDefault();
+    if (!silmeSifresi) {
+      toast.error("Devam etmek için mevcut şifreni gir.");
+      return;
+    }
     const onay = window.confirm(
       "Hesabın ve tüm verilerin (profilin, becerilerin, oluşturduğun projeler, başvuruların ve mesajların) kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam etmek istiyor musun?",
     );
     if (!onay) return;
+    setSiliniyor(true);
     try {
-      await hesabiSil();
+      await hesabiSil(silmeSifresi);
       toast.success("Hesabın silindi.");
       navigate("/", { replace: true });
-    } catch (e) {
-      toast.error(e.message);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSiliniyor(false);
     }
   }
 
@@ -335,9 +346,41 @@ export default function Profil() {
         <p className="soluk">
           KVKK kapsamında hesabını ve tüm kişisel verilerini kalıcı olarak silebilirsin.
         </p>
-        <button type="button" className="buton buton-tehlike" onClick={sil}>
-          Hesabımı Sil
-        </button>
+        {!silmeAcik ? (
+          <button type="button" className="buton buton-tehlike" onClick={() => setSilmeAcik(true)}>
+            Hesabımı Sil
+          </button>
+        ) : (
+          <form className="form ust-bosluk" onSubmit={sil}>
+            <label htmlFor="hesap-sil-sifre">Mevcut şifren</label>
+            <input
+              id="hesap-sil-sifre"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={silmeSifresi}
+              onChange={(e) => setSilmeSifresi(e.target.value)}
+            />
+            <small className="ipucu">
+              Hesabını kalıcı olarak silmek için mevcut şifreni yeniden doğrulamalısın.
+            </small>
+            <div className="buton-satiri ust-bosluk">
+              <button type="submit" className="buton buton-tehlike" disabled={siliniyor}>
+                {siliniyor ? "Siliniyor..." : "Kalıcı Olarak Sil"}
+              </button>
+              <button
+                type="button"
+                className="buton buton-cizgili"
+                onClick={() => {
+                  setSilmeAcik(false);
+                  setSilmeSifresi("");
+                }}
+              >
+                Vazgeç
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     </div>
   );

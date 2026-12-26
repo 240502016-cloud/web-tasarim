@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { supabase, hataMetni } from "../lib/supabase";
-import { SIFRE_KURALI } from "../lib/dogrulama";
+import { SIFRE_HATA, SIFRE_IPUCU, SIFRE_KURALI } from "../lib/dogrulama";
 import { useOturum } from "../baglam/OturumBaglami";
 import { Yukleniyor } from "../bilesenler/Durumlar";
 
@@ -11,13 +11,19 @@ export default function SifreYenile() {
   const { kullanici, yukleniyor } = useOturum();
   const navigate = useNavigate();
   const [sifre, setSifre] = useState("");
+  const [sifreTekrar, setSifreTekrar] = useState("");
   const [hata, setHata] = useState("");
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
   async function gonder(e) {
     e.preventDefault();
+    setHata("");
     if (!SIFRE_KURALI.test(sifre)) {
-      setHata("Şifre en az 8 karakter olmalı; en az bir harf ve bir rakam içermeli.");
+      setHata(SIFRE_HATA);
+      return;
+    }
+    if (sifre !== sifreTekrar) {
+      setHata("Şifreler aynı değil.");
       return;
     }
     setKaydediliyor(true);
@@ -69,8 +75,16 @@ export default function SifreYenile() {
               aria-describedby="sifre-ipucu"
             />
             <small id="sifre-ipucu" className="ipucu">
-              En az 8 karakter; en az bir harf ve bir rakam içermeli.
+              {SIFRE_IPUCU}
             </small>
+            <label htmlFor="sifreTekrar">Yeni şifre (tekrar)</label>
+            <input
+              id="sifreTekrar"
+              type="password"
+              autoComplete="new-password"
+              value={sifreTekrar}
+              onChange={(e) => setSifreTekrar(e.target.value)}
+            />
             <button type="submit" className="buton buton-tam ust-bosluk" disabled={kaydediliyor}>
               Şifreyi Kaydet
             </button>

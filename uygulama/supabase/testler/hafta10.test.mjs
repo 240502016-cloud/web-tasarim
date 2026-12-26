@@ -237,7 +237,15 @@ test("hesap silinince profil ve projeleri de silinir", async () => {
     "insert into public.projects (owner_id, title, description, team_size) values ($1, 'Silinecek proje', 'Hesap silinince bu proje de gitmeli.', 2)",
     [id],
   );
-  await olarak(db, id, "select public.delete_my_account()");
+  await db.query(
+    "update auth.users set encrypted_password = extensions.crypt('SilmeSifre1', extensions.gen_salt('bf', 4)) where id = $1",
+    [id],
+  );
+  await assert.rejects(
+    olarak(db, id, "select public.delete_my_account('Yanlis123')"),
+    /Mevcut şifren hatalı/,
+  );
+  await olarak(db, id, "select public.delete_my_account('SilmeSifre1')");
   assert.equal(
     (await db.query("select 1 from public.profiles where id = $1", [id])).rows.length,
     0,
@@ -246,5 +254,8 @@ test("hesap silinince profil ve projeleri de silinir", async () => {
     (await db.query("select 1 from public.projects where owner_id = $1", [id])).rows.length,
     0,
   );
-  await assert.rejects(olarak(db, null, "select public.delete_my_account()"), /permission denied/);
+  await assert.rejects(
+    olarak(db, null, "select public.delete_my_account('SilmeSifre1')"),
+    /permission denied/,
+  );
 });

@@ -2,7 +2,12 @@ import { z } from "zod";
 
 // Formlarda kullanılan doğrulama kuralları (zod şemaları)
 
-export const SIFRE_KURALI = /^(?=.*[A-Za-zÇĞİÖŞÜçğıöşü])(?=.*\d).{8,}$/;
+// H-05: En az 8 karakter, en az bir büyük harf, bir küçük harf ve bir rakam
+export const SIFRE_KURALI = /^(?=.*[a-zçğıöşü])(?=.*[A-ZÇĞİÖŞÜ])(?=.*\d).{8,}$/;
+export const SIFRE_IPUCU =
+  "En az 8 karakter; en az bir büyük harf, bir küçük harf ve bir rakam içermeli.";
+export const SIFRE_HATA =
+  "Şifre en az 8 karakter olmalı; en az bir büyük harf, bir küçük harf ve bir rakam içermeli.";
 
 // ---------- KOSTÜ e-posta kuralları (veritabanındaki kostu_eposta_dogrula ile aynı) ----------
 // Öğrenci: <9 haneli numara>@kocaelisaglik.edu.tr, numara = YY FF BB SSS
@@ -82,50 +87,54 @@ export const guvenlikAlanlari = {
 
 const ortakAlanlar = {
   adSoyad: z.string().trim().min(3, "Ad soyad en az 3 karakter olmalı."),
-  sifre: z
-    .string()
-    .regex(SIFRE_KURALI, "Şifre en az 8 karakter olmalı; en az bir harf ve bir rakam içermeli."),
+  sifre: z.string().regex(SIFRE_KURALI, SIFRE_HATA),
+  sifreTekrar: z.string(),
   kvkk: z.literal(true, "Devam etmek için aydınlatma metnini onaylamalısınız."),
   ...guvenlikAlanlari,
 };
 
 // Role göre iki ayrı şema: tüm alan hataları aynı anda gösterilebilsin
-export const kayitSemasi = z.discriminatedUnion("rol", [
-  z
-    .object({
-      rol: z.literal("student"),
-      ...ortakAlanlar,
-      eposta: eposta.superRefine((deger, ctx) => {
-        const hata = ogrenciEpostasiHatasi(deger);
-        if (hata) ctx.addIssue({ code: "custom", message: hata });
+export const kayitSemasi = z
+  .discriminatedUnion("rol", [
+    z
+      .object({
+        rol: z.literal("student"),
+        ...ortakAlanlar,
+        eposta: eposta.superRefine((deger, ctx) => {
+          const hata = ogrenciEpostasiHatasi(deger);
+          if (hata) ctx.addIssue({ code: "custom", message: hata });
+        }),
+        bolum: z.string().min(1, "Bölüm seçin."),
+        sinif: z.string().min(1, "Sınıf seçin."),
+      })
+      .superRefine((veri, ctx) => {
+        const no = ogrenciNumarasi(veri.eposta);
+        if (!no || ogrenciEpostasiHatasi(veri.eposta) || !veri.sinif) return;
+        const enFazla = azamiSinif(no);
+        if (Number(veri.sinif) > enFazla)
+          ctx.addIssue({
+            code: "custom",
+            path: ["sinif"],
+            message: `20${no.slice(0, 2)} girişli bir öğrenci en fazla ${enFazla}. sınıf olabilir.`,
+          });
       }),
-      bolum: z.string().min(1, "Bölüm seçin."),
-      sinif: z.string().min(1, "Sınıf seçin."),
-    })
-    .superRefine((veri, ctx) => {
-      const no = ogrenciNumarasi(veri.eposta);
-      if (!no || ogrenciEpostasiHatasi(veri.eposta) || !veri.sinif) return;
-      const enFazla = azamiSinif(no);
-      if (Number(veri.sinif) > enFazla)
-        ctx.addIssue({
-          code: "custom",
-          path: ["sinif"],
-          message: `20${no.slice(0, 2)} girişli bir öğrenci en fazla ${enFazla}. sınıf olabilir.`,
-        });
+    z.object({
+      rol: z.literal("mentor"),
+      ...ortakAlanlar,
+      eposta: eposta.refine(
+        personelEpostasiMi,
+        "Mentör kaydı için KOSTÜ personel e-postası gerekir (ör. ad.soyad@kocaelisaglik.edu.tr).",
+      ),
+      unvan: z.string().trim().min(2, "Unvanınızı yazın."),
+      uzmanlik: z.string().min(1, "Uzmanlık alanı seçin."),
+      deneyimYili: aralik(1, 50),
+      kapasite: aralik(1, 5),
     }),
-  z.object({
-    rol: z.literal("mentor"),
-    ...ortakAlanlar,
-    eposta: eposta.refine(
-      personelEpostasiMi,
-      "Mentör kaydı için KOSTÜ personel e-postası gerekir (ör. ad.soyad@kocaelisaglik.edu.tr).",
-    ),
-    unvan: z.string().trim().min(2, "Unvanınızı yazın."),
-    uzmanlik: z.string().min(1, "Uzmanlık alanı seçin."),
-    deneyimYili: aralik(1, 50),
-    kapasite: aralik(1, 5),
-  }),
-]);
+  ])
+  .refine((v) => v.sifre === v.sifreTekrar, {
+    path: ["sifreTekrar"],
+    message: "Şifreler aynı değil.",
+  });
 
 export const BOLUMLER = [
   "Bilgisayar Mühendisliği",
@@ -209,13 +218,18 @@ export const guvenlikSorusuSemasi = z.object({
   mevcutSifre: z.string().min(1, "Mevcut şifreni gir."),
 });
 
-// Şifremi unuttum, ikinci adım
+// Şifremi unuttum: hesap varlığını sızdırmadan tek adımda doğrulama (H-01)
 export const soruylaSifirlamaSemasi = z
   .object({
+    eposta: z
+      .email("Geçerli bir e-posta adresi girin.")
+      .refine(
+        kostuEpostasiMi,
+        `Yalnızca KOSTÜ e-posta adresi (${KOSTU_UZANTISI}) kabul edilir.`,
+      ),
+    guvenlikSorusu: z.string().min(1, "Kayıtta seçtiğin güvenlik sorusunu seç."),
     cevap: z.string().trim().min(1, "Cevabını yaz."),
-    sifre: z
-      .string()
-      .regex(SIFRE_KURALI, "Şifre en az 8 karakter olmalı; en az bir harf ve bir rakam içermeli."),
+    sifre: z.string().regex(SIFRE_KURALI, SIFRE_HATA),
     sifreTekrar: z.string(),
   })
   .refine((v) => v.sifre === v.sifreTekrar, {

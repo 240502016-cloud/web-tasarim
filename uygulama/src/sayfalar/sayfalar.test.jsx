@@ -146,20 +146,22 @@ describe("yönetici", () => {
 });
 
 describe("şifremi unuttum", () => {
-  test("e-postadan güvenlik sorusu gelir; yanlış cevapta kalan hak gösterilir", async () => {
+  test("hesap varlığı sızdırılmaz; yanlış bilgide nötr uyarı gösterilir (H-01)", async () => {
     ciz("/sifremi-unuttum", null);
     fireEvent.change(await screen.findByLabelText("KOSTÜ e-postası"), {
       target: { value: "240502016@kocaelisaglik.edu.tr" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Devam Et" }));
-    expect(await screen.findByText("İlk evcil hayvanının adı ne?")).toBeInTheDocument();
-
+    fireEvent.change(screen.getByLabelText("Güvenlik sorusu"), {
+      target: { value: "İlk evcil hayvanının adı ne?" },
+    });
     fireEvent.change(screen.getByLabelText("Cevabın"), { target: { value: "Pamuk" } });
-    fireEvent.change(screen.getByLabelText("Yeni şifre"), { target: { value: "yeniSifre9" } });
+    fireEvent.change(screen.getByLabelText("Yeni şifre"), { target: { value: "YeniSifre9" } });
     fireEvent.change(screen.getByLabelText("Yeni şifre (tekrar)"), {
-      target: { value: "yeniSifre9" },
+      target: { value: "YeniSifre9" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Şifreyi Değiştir" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("4 deneme hakkın kaldı");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "E-posta adresi, güvenlik sorusu veya cevap doğrulanamadı",
+    );
   });
 });
