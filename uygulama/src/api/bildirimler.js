@@ -1,20 +1,34 @@
 import { supabase, sonuc } from "../lib/supabase";
 
-export async function bildirimleriGetir() {
-  const satirlar = sonuc(
-    await supabase
-      .from("notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(50),
-  );
-  return satirlar.map((s) => ({
-    id: s.id,
-    tur: s.type,
-    veri: s.payload,
-    okundu: Boolean(s.read_at),
-    tarih: s.created_at,
-  }));
+export const BILDIRIM_SAYFA_BOYUTU = 50;
+
+export async function bildirimleriGetir({
+  oncekiTarih = null,
+  limit = BILDIRIM_SAYFA_BOYUTU,
+} = {}) {
+  let sorgu = supabase
+    .from("notifications")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit + 1);
+
+  if (oncekiTarih) {
+    sorgu = sorgu.lt("created_at", oncekiTarih);
+  }
+
+  const satirlar = sonuc(await sorgu);
+  const dahaFazla = satirlar.length > limit;
+  const parca = dahaFazla ? satirlar.slice(0, limit) : satirlar;
+  return {
+    bildirimler: parca.map((s) => ({
+      id: s.id,
+      tur: s.type,
+      veri: s.payload,
+      okundu: Boolean(s.read_at),
+      tarih: s.created_at,
+    })),
+    dahaFazla,
+  };
 }
 
 export async function okunmamisSayisi() {

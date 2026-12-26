@@ -220,7 +220,7 @@ export default function Kayit() {
                   aria-invalid={errors.kvkk ? true : undefined}
                 />
                 <span>
-                  <Link to="/kvkk" target="_blank">
+                  <Link to="/kvkk" target="_blank" rel="noopener noreferrer">
                     KVKK Aydınlatma Metni
                   </Link>
                   &apos;ni okudum, kişisel verilerimin işlenmesini kabul ediyorum.

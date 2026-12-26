@@ -18,6 +18,8 @@ export function bildirimMetni(tur, veri = {}) {
       return `${veri.name ?? "Mentör"}, ${proje} projesi için mentörlük talebini kabul etmedi.`;
     case "meeting_planned":
       return `${proje} projesi için yeni bir görüşme planlandı.`;
+    case "meeting_updated":
+      return `${proje} projesindeki bir görüşme güncellendi.`;
     case "mentor_approved":
       return "Mentör hesabın onaylandı. Artık mentörler listesinde görünüyorsun.";
     case "mentor_rejected":

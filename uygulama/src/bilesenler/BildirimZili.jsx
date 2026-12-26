@@ -24,7 +24,7 @@ export default function BildirimZili({ kullaniciId }) {
       Bildirimler
       {adet > 0 && (
         <span className="sayac" aria-label={`${adet} okunmamış`}>
-          {adet > 9 ? "9+" : adet}
+          {adet > 99 ? "99+" : adet}
         </span>
       )}
     </NavLink>

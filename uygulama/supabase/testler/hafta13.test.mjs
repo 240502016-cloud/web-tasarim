@@ -174,9 +174,28 @@ test("mentör görüşme planlar, ekip bildirim alır; üye görüşme planlayam
   );
 });
 
-test("görüşmeleri yalnızca ekip görür", async () => {
-  assert.equal((await olarak(db, uye, "select * from public.meetings")).rows.length, 1);
+test("görüşmeleri yalnızca ekip görür; lider/oluşturan güncelleyebilir (H-18)", async () => {
+  const { rows } = await olarak(db, uye, "select id from public.meetings");
+  assert.equal(rows.length, 1);
   assert.equal((await olarak(db, yabanci, "select * from public.meetings")).rows.length, 0);
+
+  // Üye güncelleyemez
+  const uyeGuncelle = await olarak(
+    db,
+    uye,
+    "update public.meetings set duration_min = 60 where id = $1",
+    [rows[0].id],
+  );
+  assert.equal(uyeGuncelle.affectedRows, 0);
+
+  // Mentör (oluşturan) güncelleyebilir ve ekibe meeting_updated bildirimi gider
+  await olarak(
+    db,
+    mentor,
+    "update public.meetings set duration_min = 45, note = 'Güncellendi' where id = $1",
+    [rows[0].id],
+  );
+  assert.ok((await bildirimler(lider)).some((b) => b.type === "meeting_updated"));
 });
 
 test("ekip mesajlarını yalnızca ekip (mentör dahil) okur ve yazar", async () => {

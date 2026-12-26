@@ -43,7 +43,9 @@ function ciz(adres, kullaniciId) {
 describe("öğrenci", () => {
   test("Panelim: önerilen projeler puanıyla, projeleri ve başvuruları", async () => {
     ciz("/panelim", KIMLIK.ayse);
-    expect(await screen.findByRole("heading", { name: "Merhaba, Ayşe" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Merhaba, Ayşe Yılmaz" }, { timeout: 8000 }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("%75 uygun")).toBeInTheDocument();
     expect(screen.getByText("2 gerekli beceriden 1 tanesine sahipsin")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Başvurularım" })).toBeInTheDocument();

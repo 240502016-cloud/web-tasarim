@@ -60,6 +60,42 @@ export async function projeleriGetir() {
   return satirlar.map(projeyiDonustur);
 }
 
+// H-15: Sunucu taraflı sayfalama (temel filtre ve sıralamalarda yalnızca ilgili sayfa çekilir)
+export async function projeleriSayfaliGetir({
+  sayfa = 1,
+  sayfaBoyutu = 12,
+  durum = "tumu",
+  aranan = "",
+  siralama = "yeni",
+} = {}) {
+  const baslangic = (sayfa - 1) * sayfaBoyutu;
+  const bitis = baslangic + sayfaBoyutu - 1;
+
+  let sorgu = supabase.from("projects").select(LISTE_ALANLARI, { count: "exact" });
+
+  if (durum !== "tumu") {
+    sorgu = sorgu.eq("status", durum);
+  }
+
+  const temizArama = aranan.trim().replaceAll(",", " ");
+  if (temizArama) {
+    sorgu = sorgu.or(`title.ilike.%${temizArama}%,description.ilike.%${temizArama}%`);
+  }
+
+  if (siralama === "ad") {
+    sorgu = sorgu.order("title", { ascending: true });
+  } else {
+    sorgu = sorgu.order("created_at", { ascending: false });
+  }
+
+  const { data, count, error } = await sorgu.range(baslangic, bitis);
+  if (error) throw error;
+  return {
+    projeler: (data ?? []).map(projeyiDonustur),
+    toplam: count ?? (data ?? []).length,
+  };
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function projeGetir(id) {

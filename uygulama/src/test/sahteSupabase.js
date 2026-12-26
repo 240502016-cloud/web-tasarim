@@ -259,6 +259,8 @@ function sorgu(tablo) {
       satirlar = satirlar.filter((s) => !(alan in s) || s[alan] === deger);
       return zincir;
     },
+    lt: () => zincir,
+    range: () => zincir,
     or: () => zincir,
     order: () => zincir,
     limit: () => zincir,
@@ -270,7 +272,7 @@ function sorgu(tablo) {
     then(coz, reddet) {
       const sonuc = sayim
         ? { count: satirlar.length, error: null }
-        : { data: satirlar, error: null };
+        : { data: satirlar, count: satirlar.length, error: null };
       return Promise.resolve(sonuc).then(coz, reddet);
     },
   };

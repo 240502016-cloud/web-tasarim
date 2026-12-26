@@ -20,14 +20,14 @@ export async function projeGorusmeleri(projeId) {
   return satirlar.map(gorusmeyiDonustur);
 }
 
-// Kullanıcının ekibinde olduğu tüm projelerdeki yaklaşan görüşmeler (RLS süzer)
+// H-20: Kullanıcının ekibinde olduğu tüm projelerdeki yalnızca gelecekteki görüşmeler (RLS süzer)
 export async function yaklasanGorusmelerim() {
-  const birSaatOnce = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const simdi = new Date().toISOString();
   const satirlar = sonuc(
     await supabase
       .from("meetings")
       .select("*, project:projects(id, title)")
-      .gte("starts_at", birSaatOnce)
+      .gte("starts_at", simdi)
       .order("starts_at")
       .limit(10),
   );
@@ -45,6 +45,22 @@ export async function gorusmeEkle(projeId, olusturanId, veri) {
       note: veri.not || null,
     }),
   );
+}
+
+export async function gorusmeGuncelle(id, veri) {
+  const satirlar = sonuc(
+    await supabase
+      .from("meetings")
+      .update({
+        starts_at: new Date(veri.baslangic).toISOString(),
+        duration_min: veri.sureDk,
+        meeting_url: veri.baglanti || null,
+        note: veri.not || null,
+      })
+      .eq("id", id)
+      .select("id"),
+  );
+  if (!satirlar.length) throw new Error("Bu görüşmeyi düzenleme yetkin yok.");
 }
 
 export async function gorusmeSil(id) {

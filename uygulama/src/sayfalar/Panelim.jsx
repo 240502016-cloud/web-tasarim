@@ -251,7 +251,7 @@ export default function Panelim() {
     <div className="kapsayici">
       <div className="sayfa-baslik baslik-satiri">
         <div>
-          <h1>Merhaba, {profil.adSoyad.split(" ")[0]}</h1>
+          <h1>Merhaba, {profil.adSoyad}</h1>
           <p>Projelerin, başvuruların ve sana özel öneriler burada.</p>
         </div>
         {projeAcabilir && (

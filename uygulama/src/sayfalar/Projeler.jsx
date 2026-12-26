@@ -1,20 +1,19 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
-import { projeleriGetir } from "../api/projeler";
+import { Link, useSearchParams } from "react-router-dom";
+import { projeleriGetir, projeleriSayfaliGetir } from "../api/projeler";
+import { becerileriGetir } from "../api/beceriler";
 import ProjeKarti from "../bilesenler/ProjeKarti";
 import { BosDurum, HataMesaji, Yukleniyor } from "../bilesenler/Durumlar";
-import { projeleriFiltrele } from "../lib/filtre";
+import { projeleriFiltrele, sayfaAraligi } from "../lib/filtre";
 import { useOturum } from "../baglam/OturumBaglami";
 import { ogrenciGibiMi } from "../lib/basvuru";
-import { Link } from "react-router-dom";
 
 const SAYFA_BOYUTU = 12;
 
 export default function Projeler() {
   const [parametreler] = useSearchParams();
   const { profil, kullanici } = useOturum();
-  const projeler = useQuery({ queryKey: ["projeler"], queryFn: projeleriGetir });
 
   const [aranan, setAranan] = useState(parametreler.get("ara") ?? "");
   const [beceriler, setBeceriler] = useState([]);
@@ -25,29 +24,61 @@ export default function Projeler() {
   // Telefonda filtreler varsayılan olarak kapalı; listeyi itmesin
   const [filtrelerAcik, setFiltrelerAcik] = useState(false);
 
+  // Çoklu beceri filtresi, "sadece boş yer" veya "boş yere göre" sıralama istemci hesaplaması gerektirir;
+  // diğer tüm durumlarda (varsayılan liste, durum filtresi, arama, A-Z/yeni) sunucu taraflı sayfalama kullanılır (H-15).
+  const sunucuSayfalama =
+    beceriler.length === 0 && !sadeceBosYer && siralama !== "bos-yer";
+
+  const beceriListesi = useQuery({ queryKey: ["beceriler"], queryFn: becerileriGetir });
+
+  const sayfaliSorgu = useQuery({
+    queryKey: ["projeler-sayfali", sayfa, durum, aranan, siralama],
+    queryFn: () =>
+      projeleriSayfaliGetir({
+        sayfa,
+        sayfaBoyutu: SAYFA_BOYUTU,
+        durum,
+        aranan,
+        siralama,
+      }),
+    enabled: sunucuSayfalama,
+  });
+
+  const tumProjeler = useQuery({
+    queryKey: ["projeler"],
+    queryFn: projeleriGetir,
+    enabled: !sunucuSayfalama,
+  });
+
   const tumBeceriler = useMemo(() => {
-    const adlar = new Set((projeler.data ?? []).flatMap((p) => p.beceriler.map((b) => b.ad)));
-    return [...adlar].sort((a, b) => a.localeCompare(b, "tr"));
-  }, [projeler.data]);
+    const adlar = (beceriListesi.data ?? []).map((b) => b.ad);
+    return [...new Set(adlar)].sort((a, b) => a.localeCompare(b, "tr"));
+  }, [beceriListesi.data]);
 
   const filtrelenmis = useMemo(
     () =>
-      projeleriFiltrele(projeler.data ?? [], {
-        aranan,
-        beceriler,
-        durum,
-        sadeceBosYer,
-        siralama,
-      }),
-    [projeler.data, aranan, beceriler, durum, sadeceBosYer, siralama],
+      sunucuSayfalama
+        ? []
+        : projeleriFiltrele(tumProjeler.data ?? [], {
+            aranan,
+            beceriler,
+            durum,
+            sadeceBosYer,
+            siralama,
+            kullaniciId: profil?.id ?? null,
+          }),
+    [sunucuSayfalama, tumProjeler.data, aranan, beceriler, durum, sadeceBosYer, siralama, profil?.id],
   );
 
-  const sayfaSayisi = Math.max(1, Math.ceil(filtrelenmis.length / SAYFA_BOYUTU));
+  const aktifSorgu = sunucuSayfalama ? sayfaliSorgu : tumProjeler;
+  const toplamSayi = sunucuSayfalama ? (sayfaliSorgu.data?.toplam ?? 0) : filtrelenmis.length;
+  const sayfaSayisi = Math.max(1, Math.ceil(toplamSayi / SAYFA_BOYUTU));
   const gecerliSayfa = Math.min(sayfa, sayfaSayisi);
-  const gosterilen = filtrelenmis.slice(
-    (gecerliSayfa - 1) * SAYFA_BOYUTU,
-    gecerliSayfa * SAYFA_BOYUTU,
-  );
+  const gosterilen = sunucuSayfalama
+    ? (sayfaliSorgu.data?.projeler ?? [])
+    : filtrelenmis.slice((gecerliSayfa - 1) * SAYFA_BOYUTU, gecerliSayfa * SAYFA_BOYUTU);
+
+  const sayfalar = sayfaAraligi(gecerliSayfa, sayfaSayisi);
 
   // Her filtre değişikliğinde ilk sayfaya dön
   function degistir(ayarla) {
@@ -71,6 +102,13 @@ export default function Projeler() {
   }
 
   const seciliFiltre = beceriler.length + (durum !== "tumu") + sadeceBosYer;
+  const durumSecenekleri = [
+    ["tumu", "Tümü"],
+    ["open", "Açık"],
+    ["in_progress", "Devam ediyor"],
+    ["completed", "Tamamlandı"],
+    ...(profil ? [["cancelled", "İptal edildi (benim)"]] : []),
+  ];
 
   return (
     <div className="kapsayici">
@@ -132,12 +170,7 @@ export default function Projeler() {
 
             <fieldset>
               <legend>Durum</legend>
-              {[
-                ["tumu", "Tümü"],
-                ["open", "Açık"],
-                ["in_progress", "Devam ediyor"],
-                ["completed", "Tamamlandı"],
-              ].map(([deger, yazi]) => (
+              {durumSecenekleri.map(([deger, yazi]) => (
                 <label key={deger}>
                   <input
                     type="radio"
@@ -168,12 +201,12 @@ export default function Projeler() {
         <section aria-labelledby="sonuc-sayisi">
           <div className="liste-ust">
             <span id="sonuc-sayisi" aria-live="polite">
-              {projeler.isSuccess && `${filtrelenmis.length} proje bulundu`}
+              {aktifSorgu.isSuccess && `${toplamSayi} proje bulundu`}
             </span>
             <select
               aria-label="Sıralama"
               value={siralama}
-              onChange={(e) => setSiralama(e.target.value)}
+              onChange={(e) => degistir(setSiralama)(e.target.value)}
             >
               <option value="yeni">En yeni</option>
               <option value="bos-yer">Boş yeri en çok olan</option>
@@ -181,9 +214,9 @@ export default function Projeler() {
             </select>
           </div>
 
-          {projeler.isPending && <Yukleniyor />}
-          {projeler.isError && <HataMesaji hata={projeler.error} />}
-          {projeler.isSuccess && gosterilen.length === 0 && (
+          {aktifSorgu.isPending && <Yukleniyor />}
+          {aktifSorgu.isError && <HataMesaji hata={aktifSorgu.error} />}
+          {aktifSorgu.isSuccess && gosterilen.length === 0 && (
             <BosDurum>
               Aradığın kriterlere uygun proje bulunamadı. Filtreleri değiştirmeyi dene.
             </BosDurum>
@@ -197,17 +230,39 @@ export default function Projeler() {
 
           {sayfaSayisi > 1 && (
             <nav className="sayfalama" aria-label="Sayfalar">
-              {Array.from({ length: sayfaSayisi }, (_, i) => i + 1).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={n === gecerliSayfa ? "aktif" : undefined}
-                  aria-current={n === gecerliSayfa ? "page" : undefined}
-                  onClick={() => setSayfa(n)}
-                >
-                  {n}
-                </button>
-              ))}
+              <button
+                type="button"
+                aria-label="Önceki sayfa"
+                disabled={gecerliSayfa <= 1}
+                onClick={() => setSayfa((s) => Math.max(1, s - 1))}
+              >
+                ‹
+              </button>
+              {sayfalar.map((oge, idx) =>
+                oge === "…" ? (
+                  <span key={`kisaltma-${idx}`} className="sayfalama-kisaltma" aria-hidden="true">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={oge}
+                    type="button"
+                    className={oge === gecerliSayfa ? "aktif" : undefined}
+                    aria-current={oge === gecerliSayfa ? "page" : undefined}
+                    onClick={() => setSayfa(oge)}
+                  >
+                    {oge}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                aria-label="Sonraki sayfa"
+                disabled={gecerliSayfa >= sayfaSayisi}
+                onClick={() => setSayfa((s) => Math.min(sayfaSayisi, s + 1))}
+              >
+                ›
+              </button>
             </nav>
           )}
         </section>

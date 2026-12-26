@@ -10,19 +10,33 @@ export function mesajiDonustur(satir) {
   };
 }
 
-// Son 100 mesaj, eskiden yeniye
-export async function mesajlariGetir(projeId) {
-  const satirlar = sonuc(
-    await supabase
-      .from("messages")
-      .select(
-        "id, sender_id, content, created_at, sender:profiles!messages_sender_id_fkey(full_name)",
-      )
-      .eq("project_id", projeId)
-      .order("created_at", { ascending: false })
-      .limit(100),
-  );
-  return satirlar.map(mesajiDonustur).reverse();
+export const MESAJ_SAYFA_BOYUTU = 100;
+
+// Son mesajlar (eskiden yeniye); oncekiTarih verilirse ondan önceki sayfa yüklenir (H-16)
+export async function mesajlariGetir(
+  projeId,
+  { oncekiTarih = null, limit = MESAJ_SAYFA_BOYUTU } = {},
+) {
+  let sorgu = supabase
+    .from("messages")
+    .select(
+      "id, sender_id, content, created_at, sender:profiles!messages_sender_id_fkey(full_name)",
+    )
+    .eq("project_id", projeId)
+    .order("created_at", { ascending: false })
+    .limit(limit + 1);
+
+  if (oncekiTarih) {
+    sorgu = sorgu.lt("created_at", oncekiTarih);
+  }
+
+  const satirlar = sonuc(await sorgu);
+  const dahaFazla = satirlar.length > limit;
+  const parca = dahaFazla ? satirlar.slice(0, limit) : satirlar;
+  return {
+    mesajlar: parca.map(mesajiDonustur).reverse(),
+    dahaFazla,
+  };
 }
 
 export async function mesajGonder(projeId, gonderenId, icerik) {

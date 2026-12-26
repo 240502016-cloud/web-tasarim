@@ -9,7 +9,7 @@ import {
   projeSemasi,
   soruylaSifirlamaSemasi,
 } from "./dogrulama";
-import { projeleriFiltrele } from "./filtre";
+import { projeleriFiltrele, sayfaAraligi } from "./filtre";
 import { basHarfler, kucukHarf } from "./metin";
 import { eslesmeAciklamasi, puanSinifi } from "./eslesme";
 import { bildirimBaglantisi, bildirimMetni } from "./bildirimMetni";
@@ -209,6 +209,7 @@ describe("proje listesi filtreleme (6. haftadan taşınan mantık)", () => {
       baslik: "İptal Edilen",
       aciklama: "Görünmemeli",
       durum: "cancelled",
+      sahipId: "sahip-1",
       uyeSayisi: 1,
       takimBuyuklugu: 2,
       olusturulma: "2026-11-09",
@@ -224,8 +225,17 @@ describe("proje listesi filtreleme (6. haftadan taşınan mantık)", () => {
   };
   const idler = (ayar) => projeleriFiltrele(projeler, { ...varsayilan, ...ayar }).map((p) => p.id);
 
-  test("iptal edilen projeler listelenmez, en yeni önce gelir", () => {
+  test("iptal edilen projeler başkalarına gizlenir, sahibine gösterilir (H-19)", () => {
     expect(idler({})).toEqual([1, 3, 2]);
+    expect(idler({ kullaniciId: "baskasi" })).toEqual([1, 3, 2]);
+    expect(idler({ kullaniciId: "sahip-1" })).toEqual([4, 1, 3, 2]);
+  });
+
+  test("çok sayıda sayfada kısaltmalı sayfa dizisi üretilir (H-15)", () => {
+    expect(sayfaAraligi(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(sayfaAraligi(1, 12)).toEqual([1, 2, 3, 4, "…", 12]);
+    expect(sayfaAraligi(6, 12)).toEqual([1, "…", 5, 6, 7, "…", 12]);
+    expect(sayfaAraligi(12, 12)).toEqual([1, "…", 9, 10, 11, 12]);
   });
 
   test("Türkçe büyük/küçük harf duyarsız arama (İLAN -> ilan)", () => {

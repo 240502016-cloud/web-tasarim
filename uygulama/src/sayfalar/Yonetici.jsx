@@ -57,30 +57,70 @@ function Istatistikler() {
       <div className="grafikler">
         <figure className="panel">
           <figcaption>Duruma göre projeler</figcaption>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={durumVerisi}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="ad" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} width={32} />
-              <Tooltip />
-              <Bar dataKey="sayi" name="Proje" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div aria-hidden="true">
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={durumVerisi}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="ad" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} width={32} />
+                <Tooltip />
+                <Bar dataKey="sayi" name="Proje" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <table className="ekran-okuyucu">
+            <caption>Duruma göre proje sayıları</caption>
+            <thead>
+              <tr>
+                <th scope="col">Durum</th>
+                <th scope="col">Proje sayısı</th>
+              </tr>
+            </thead>
+            <tbody>
+              {durumVerisi.map((satir) => (
+                <tr key={satir.ad}>
+                  <td>{satir.ad}</td>
+                  <td>{satir.sayi}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </figure>
         <figure className="panel">
           <figcaption>Projelerde en çok aranan beceriler</figcaption>
           {d.top_skills.length === 0 ? (
             <p className="soluk">Henüz veri yok.</p>
           ) : (
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={d.top_skills} layout="vertical" margin={{ left: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="count" name="Proje sayısı" fill="#7c3aed" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <>
+              <div aria-hidden="true">
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={d.top_skills} layout="vertical" margin={{ left: 24 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} />
+                    <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Bar dataKey="count" name="Proje sayısı" fill="#7c3aed" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <table className="ekran-okuyucu">
+                <caption>Projelerde en çok aranan beceriler</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Beceri</th>
+                    <th scope="col">Proje sayısı</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.top_skills.map((satir) => (
+                    <tr key={satir.name}>
+                      <td>{satir.name}</td>
+                      <td>{satir.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </figure>
       </div>

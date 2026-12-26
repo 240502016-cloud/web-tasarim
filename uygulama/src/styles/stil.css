@@ -1045,9 +1045,22 @@ button.buton:disabled {
 /* Sayfa numaraları */
 .sayfalama {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
     gap: 8px;
     margin: 32px 0;
+}
+
+.sayfalama-kisaltma {
+    padding: 6px 4px;
+    color: var(--ikincil-yazi);
+    user-select: none;
+}
+
+.sayfalama button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .sayfalama button {
@@ -1353,6 +1366,7 @@ details summary {
 
 .gorusme-listesi li {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 12px;
     padding: 10px 0;

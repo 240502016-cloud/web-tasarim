@@ -11,28 +11,67 @@ import SikayetDugmesi from "../SikayetDugmesi";
 export default function TakimSohbeti({ proje, profil }) {
   const queryClient = useQueryClient();
   const anahtar = ["mesajlar", proje.id];
-  const mesajlar = useQuery({ queryKey: anahtar, queryFn: () => mesajlariGetir(proje.id) });
+  const sorgu = useQuery({ queryKey: anahtar, queryFn: () => mesajlariGetir(proje.id) });
+  const [eskiMesajlar, setEskiMesajlar] = useState([]);
+  const [ekDahaFazla, setEkDahaFazla] = useState(null);
+  const [eskiYukleniyor, setEskiYukleniyor] = useState(false);
   const [metin, setMetin] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const listeRef = useRef(null);
 
+  const guncelMesajlar = sorgu.data?.mesajlar ?? [];
+  const dahaFazla = ekDahaFazla ?? sorgu.data?.dahaFazla ?? false;
+
+  // Eski + güncel mesajları tekrar etmeden birleştir
+  const tumMesajlar = (() => {
+    const gorulen = new Set();
+    const birlesik = [];
+    for (const m of [...eskiMesajlar, ...guncelMesajlar]) {
+      if (!gorulen.has(m.id)) {
+        gorulen.add(m.id);
+        birlesik.push(m);
+      }
+    }
+    return birlesik;
+  })();
+
   // Yeni mesajlar Supabase Realtime ile anında gelir
   useEffect(() => {
     return mesajlariDinle(proje.id, (satir) => {
-      queryClient.setQueryData(["mesajlar", proje.id], (eski = []) =>
-        eski.some((m) => m.id === satir.id) ? eski : [...eski, mesajiDonustur(satir)],
-      );
+      queryClient.setQueryData(["mesajlar", proje.id], (eski) => {
+        const mevcut = eski?.mesajlar ?? [];
+        if (mevcut.some((m) => m.id === satir.id)) return eski;
+        return {
+          mesajlar: [...mevcut, mesajiDonustur(satir)],
+          dahaFazla: eski?.dahaFazla ?? false,
+        };
+      });
     });
   }, [proje.id, queryClient]);
 
-  // Yeni mesajda en alta kaydır
+  // Yeni mesajda en alta kaydır (eski mesaj yüklenirken en alta atlama)
   useEffect(() => {
     if (listeRef.current) listeRef.current.scrollTop = listeRef.current.scrollHeight;
-  }, [mesajlar.data?.length]);
+  }, [guncelMesajlar.length]);
 
   // Realtime ile gelen mesajda gönderenin adı yok; ekip listesinden bulunur
   const adlar = new Map(proje.uyeler.map((u) => [u.id, u.adSoyad]));
   if (proje.mentor) adlar.set(proje.mentor.id, `${proje.mentor.adSoyad} (mentör)`);
+
+  async function dahaEskiYukle() {
+    const enEski = tumMesajlar[0]?.tarih;
+    if (!enEski) return;
+    setEskiYukleniyor(true);
+    try {
+      const sonuc = await mesajlariGetir(proje.id, { oncekiTarih: enEski });
+      setEskiMesajlar((onceki) => [...sonuc.mesajlar, ...onceki]);
+      setEkDahaFazla(sonuc.dahaFazla);
+    } catch (hata) {
+      toast.error(hata.message);
+    } finally {
+      setEskiYukleniyor(false);
+    }
+  }
 
   async function gonder(e) {
     e.preventDefault();
@@ -57,11 +96,21 @@ export default function TakimSohbeti({ proje, profil }) {
       </p>
 
       <div className="sohbet" ref={listeRef} aria-live="polite">
-        {mesajlar.isPending && <Yukleniyor />}
-        {mesajlar.data?.length === 0 && (
+        {sorgu.isPending && <Yukleniyor />}
+        {dahaFazla && (
+          <button
+            type="button"
+            className="buton buton-kucuk buton-cizgili"
+            disabled={eskiYukleniyor}
+            onClick={dahaEskiYukle}
+          >
+            {eskiYukleniyor ? "Yükleniyor..." : "Daha eski mesajları yükle"}
+          </button>
+        )}
+        {sorgu.isSuccess && tumMesajlar.length === 0 && (
           <p className="soluk">Henüz mesaj yok. İlk mesajı sen yaz!</p>
         )}
-        {mesajlar.data?.map((m) => {
+        {tumMesajlar.map((m) => {
           const benim = m.gonderenId === profil.id;
           const tarih = new Date(m.tarih);
           return (
