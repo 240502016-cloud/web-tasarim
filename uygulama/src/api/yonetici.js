@@ -34,7 +34,7 @@ export async function sikayetleriGetir() {
     await supabase
       .from("reports")
       .select(
-        "*, reporter:profiles!reports_reporter_id_fkey(full_name), owner:profiles!reports_snapshot_owner_fkey(id, full_name, is_suspended)",
+        "*, reporter:profiles!reports_reporter_id_fkey(full_name), owner:profiles!reports_snapshot_owner_fkey(id, full_name, is_suspended, role)",
       )
       .order("created_at", { ascending: false }),
   );
@@ -48,7 +48,12 @@ export async function sikayetleriGetir() {
     tarih: r.created_at,
     sikayetEden: r.reporter?.full_name ?? "Silinmiş kullanıcı",
     sahip: r.owner
-      ? { id: r.owner.id, adSoyad: r.owner.full_name, askida: r.owner.is_suspended }
+      ? {
+          id: r.owner.id,
+          adSoyad: r.owner.full_name,
+          askida: r.owner.is_suspended,
+          rol: r.owner.role,
+        }
       : null,
   }));
 }

@@ -8,6 +8,7 @@ import { becerileriGetir } from "../api/beceriler";
 import { projeGetir, projeGuncelle, projeOlustur } from "../api/projeler";
 import { projeSemasi } from "../lib/dogrulama";
 import { useOturum } from "../baglam/OturumBaglami";
+import { ogrenciGibiMi } from "../lib/basvuru";
 import FormAlani from "../bilesenler/FormAlani";
 import BeceriSecici from "../bilesenler/BeceriSecici";
 import { HataMesaji, Yukleniyor } from "../bilesenler/Durumlar";
@@ -131,7 +132,7 @@ function Form({ proje, tumBeceriler }) {
 
 export default function ProjeFormu() {
   const { id } = useParams();
-  const { profil } = useOturum();
+  const { profil, kullanici } = useOturum();
   const tumBeceriler = useQuery({ queryKey: ["beceriler"], queryFn: becerileriGetir });
   const proje = useQuery({
     queryKey: ["proje", id],
@@ -139,8 +140,7 @@ export default function ProjeFormu() {
     enabled: Boolean(id),
   });
 
-  const aktif =
-    profil && !profil.askida && (profil.rol !== "mentor" || profil.mentorDurumu === "approved");
+  const projeAcabilir = profil && !profil.askida && ogrenciGibiMi(profil, kullanici?.email);
 
   if (tumBeceriler.isPending || (id && proje.isPending)) {
     return (
@@ -170,10 +170,11 @@ export default function ProjeFormu() {
             : "Projeni anlat; becerileri uyan öğrencilere önerilsin."}
         </p>
       </div>
-      {!aktif && !id ? (
+      {!projeAcabilir && !id ? (
         <p className="bilgi-kutusu">
-          Proje oluşturabilmek için hesabının aktif olması gerekiyor. Mentör hesapları yönetici
-          onayından sonra proje açabilir.
+          {profil?.rol === "mentor"
+            ? "Proje oluşturma yalnızca öğrenciler içindir. Mentörler projelere mentorluk yapabilir."
+            : "Proje oluşturabilmek için aktif bir öğrenci hesabına sahip olmalısın."}
         </p>
       ) : (
         <Form proje={id ? proje.data : null} tumBeceriler={tumBeceriler.data} />

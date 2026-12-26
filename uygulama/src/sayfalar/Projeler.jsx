@@ -6,13 +6,14 @@ import ProjeKarti from "../bilesenler/ProjeKarti";
 import { BosDurum, HataMesaji, Yukleniyor } from "../bilesenler/Durumlar";
 import { projeleriFiltrele } from "../lib/filtre";
 import { useOturum } from "../baglam/OturumBaglami";
+import { ogrenciGibiMi } from "../lib/basvuru";
 import { Link } from "react-router-dom";
 
 const SAYFA_BOYUTU = 12;
 
 export default function Projeler() {
   const [parametreler] = useSearchParams();
-  const { profil } = useOturum();
+  const { profil, kullanici } = useOturum();
   const projeler = useQuery({ queryKey: ["projeler"], queryFn: projeleriGetir });
 
   const [aranan, setAranan] = useState(parametreler.get("ara") ?? "");
@@ -78,7 +79,7 @@ export default function Projeler() {
           <h1>Projeler</h1>
           <p>Becerilerine uygun bir projeye katıl ya da kendi projeni oluştur.</p>
         </div>
-        {profil && profil.rol !== "admin" && (
+        {profil && !profil.askida && ogrenciGibiMi(profil, kullanici?.email) && (
           <Link to="/projeler/yeni" className="buton">
             Proje Oluştur
           </Link>

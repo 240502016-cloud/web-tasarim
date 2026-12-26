@@ -163,6 +163,15 @@ test("mentör görüşme planlar, ekip bildirim alır; üye görüşme planlayam
     ),
     /check constraint/,
   );
+  await assert.rejects(
+    olarak(
+      db,
+      mentor,
+      "insert into public.meetings (project_id, created_by, starts_at) values ($1, $2, now() - interval '1 hour')",
+      [projeId, mentor],
+    ),
+    /Geçmiş bir tarihe görüşme planlanamaz/,
+  );
 });
 
 test("görüşmeleri yalnızca ekip görür", async () => {

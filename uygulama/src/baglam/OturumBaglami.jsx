@@ -55,6 +55,42 @@ export function OturumSaglayici({ children }) {
     queryClient.invalidateQueries();
   }, [oturumHazir, profilYenile, queryClient]);
 
+  // H-08: Kullanıcı askıya alındığında aktif oturum anında sonlandırılsın (Realtime + sekme odağı)
+  useEffect(() => {
+    if (!kullaniciId) return;
+    const kanal = supabase
+      .channel(`profil-aski-${kullaniciId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "profiles",
+          filter: `id=eq.${kullaniciId}`,
+        },
+        async (olay) => {
+          if (olay.new?.is_suspended) {
+            toast.error("Hesabın yönetici tarafından askıya alındı.");
+            await supabase.auth.signOut();
+            setProfil(null);
+            queryClient.clear();
+          }
+        },
+      )
+      .subscribe();
+
+    const kontrolEt = () => {
+      if (document.visibilityState === "visible") profilYenile();
+    };
+    window.addEventListener("focus", kontrolEt);
+    document.addEventListener("visibilitychange", kontrolEt);
+    return () => {
+      supabase.removeChannel(kanal);
+      window.removeEventListener("focus", kontrolEt);
+      document.removeEventListener("visibilitychange", kontrolEt);
+    };
+  }, [kullaniciId, profilYenile, queryClient]);
+
   async function girisYap(eposta, sifre) {
     const { error } = await supabase.auth.signInWithPassword({ email: eposta, password: sifre });
     if (error) throw new Error(hataMetni(error));

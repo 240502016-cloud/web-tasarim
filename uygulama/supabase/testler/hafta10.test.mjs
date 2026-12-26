@@ -122,13 +122,22 @@ test("başkası adına proje oluşturulamaz", async () => {
   );
 });
 
-test("onay bekleyen mentör proje oluşturamaz", async () => {
+test("onay bekleyen veya onaylı mentör proje oluşturamaz (H-09)", async () => {
   await assert.rejects(
     olarak(
       db,
       bekleyenMentor,
       "insert into public.projects (owner_id, title, description, team_size) values ($1, 'Mentör projesi', 'Onaysız mentörün açmaya çalıştığı proje.', 3)",
       [bekleyenMentor],
+    ),
+    /row-level security/,
+  );
+  await assert.rejects(
+    olarak(
+      db,
+      mentor,
+      "insert into public.projects (owner_id, title, description, team_size) values ($1, 'Onaylı mentör projesi', 'Onaylı mentörün açmaya çalıştığı proje.', 3)",
+      [mentor],
     ),
     /row-level security/,
   );
@@ -258,4 +267,20 @@ test("hesap silinince profil ve projeleri de silinir", async () => {
     olarak(db, null, "select public.delete_my_account('SilmeSifre1')"),
     /permission denied/,
   );
+});
+
+test("tamamlanan veya iptal edilen proje yeniden açılamaz (H-11)", async () => {
+  const { rows } = await olarak(
+    db,
+    ogrenci,
+    "insert into public.projects (owner_id, title, description, team_size) values ($1, 'Durum Test Projesi', 'Proje durum geçiş kurallarını test eden proje.', 3) returning id",
+    [ogrenci],
+  );
+  const pid = rows[0].id;
+  await olarak(db, ogrenci, "update public.projects set status = 'completed' where id = $1", [pid]);
+  await assert.rejects(
+    olarak(db, ogrenci, "update public.projects set status = 'open' where id = $1", [pid]),
+    /durumu değiştirilemez/,
+  );
+  await db.query("delete from public.projects where id = $1", [pid]);
 });

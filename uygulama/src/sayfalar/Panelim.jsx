@@ -245,7 +245,7 @@ export default function Panelim() {
       </div>
     );
 
-  const aktif = !profil.askida && (profil.rol !== "mentor" || profil.mentorDurumu === "approved");
+  const projeAcabilir = !profil.askida && ogrenciGibiMi(profil, kullanici?.email);
 
   return (
     <div className="kapsayici">
@@ -254,7 +254,7 @@ export default function Panelim() {
           <h1>Merhaba, {profil.adSoyad.split(" ")[0]}</h1>
           <p>Projelerin, başvuruların ve sana özel öneriler burada.</p>
         </div>
-        {aktif && (
+        {projeAcabilir && (
           <Link to="/projeler/yeni" className="buton">
             Proje Oluştur
           </Link>

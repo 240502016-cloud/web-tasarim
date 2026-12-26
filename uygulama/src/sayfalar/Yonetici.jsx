@@ -261,7 +261,7 @@ function Sikayetler() {
                 </button>
               </>
             )}
-            {s.sahip && !s.sahip.askida && (
+            {s.sahip && !s.sahip.askida && s.sahip.rol !== "admin" && (
               <button
                 type="button"
                 className="buton buton-kucuk buton-tehlike"

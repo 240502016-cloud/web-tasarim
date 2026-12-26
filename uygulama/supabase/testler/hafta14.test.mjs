@@ -150,6 +150,15 @@ test("yönetici fonksiyonlarını yalnızca yönetici çağırabilir", async () 
   assert.deepEqual(s.top_skills, [{ name: "React", count: 1 }]);
 });
 
+test("yönetici başka bir yöneticiyi veya kendisini askıya alamaz (H-07)", async () => {
+  await assert.rejects(
+    olarak(db, yonetici, "update public.profiles set is_suspended = true where id = $1", [
+      yonetici,
+    ]),
+    /Yönetici hesapları askıya alınamaz/,
+  );
+});
+
 test("yönetici uygunsuz projeyi kaldırabilir", async () => {
   await olarak(db, yonetici, "delete from public.projects where id = $1", [projeId]);
   assert.equal(

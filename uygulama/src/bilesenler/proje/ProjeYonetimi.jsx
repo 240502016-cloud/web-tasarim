@@ -21,6 +21,8 @@ export default function ProjeYonetimi({ proje }) {
     if (await calistir(() => projeSil(proje.id), "Proje silindi.")) navigate("/panelim");
   }
 
+  const durumKilitli = proje.durum === "completed" || proje.durum === "cancelled";
+
   return (
     <div className="ayrik-form">
       <h2>Proje Yönetimi</h2>
@@ -31,7 +33,12 @@ export default function ProjeYonetimi({ proje }) {
       <div className="form">
         <label htmlFor="proje-durumu">Proje durumu</label>
         <div className="beceri-ekle iki-oge">
-          <select id="proje-durumu" value={durum} onChange={(e) => setDurum(e.target.value)}>
+          <select
+            id="proje-durumu"
+            value={durum}
+            disabled={durumKilitli}
+            onChange={(e) => setDurum(e.target.value)}
+          >
             {Object.entries(DURUM_YAZISI).map(([deger, yazi]) => (
               <option key={deger} value={deger}>
                 {yazi}
@@ -41,7 +48,7 @@ export default function ProjeYonetimi({ proje }) {
           <button
             type="button"
             className="buton buton-kucuk"
-            disabled={calisiyor || durum === proje.durum}
+            disabled={calisiyor || durumKilitli || durum === proje.durum}
             onClick={() =>
               calistir(() => projeDurumuDegistir(proje.id, durum), "Proje durumu güncellendi.")
             }
@@ -49,7 +56,11 @@ export default function ProjeYonetimi({ proje }) {
             Kaydet
           </button>
         </div>
-        <small className="ipucu">"Açık" dışındaki durumlarda yeni başvuru alınmaz.</small>
+        <small className="ipucu">
+          {durumKilitli
+            ? "Tamamlanmış veya iptal edilmiş projelerin durumu tekrar değiştirilemez."
+            : '"Açık" dışındaki durumlarda yeni başvuru alınmaz.'}
+        </small>
       </div>
 
       <button
