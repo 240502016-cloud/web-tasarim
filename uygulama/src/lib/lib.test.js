@@ -77,6 +77,22 @@ describe("e-posta ve kayıt doğrulama", () => {
     expect(sonuc.error.issues[0].path).toEqual(["sifreTekrar"]);
   });
 
+  test("Ad Soyad en az 2 harf içermeli; anlamsız değerler reddedilir (H-14)", () => {
+    expect(kayitSemasi.safeParse({ ...ogrenci, adSoyad: "123" }).success).toBe(false);
+    expect(kayitSemasi.safeParse({ ...ogrenci, adSoyad: "...." }).success).toBe(false);
+    expect(kayitSemasi.safeParse({ ...ogrenci, adSoyad: "Öğrenci 1" }).success).toBe(true);
+  });
+
+  test("kayıt formu 5 ve 6. sınıfı da kabul eder (H-12)", () => {
+    expect(
+      kayitSemasi.safeParse({
+        ...ogrenci,
+        eposta: "200502016@kocaelisaglik.edu.tr",
+        sinif: "5",
+      }).success,
+    ).toBe(true);
+  });
+
   test("mentör KOSTÜ personel adresiyle kayıt olur; deneyim ve kapasite aralıkta olmalı", () => {
     const mentor = {
       rol: "mentor",

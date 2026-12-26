@@ -85,8 +85,20 @@ export const guvenlikAlanlari = {
     .max(100, "Cevap en fazla 100 karakter olabilir."),
 };
 
+export const SINIFLAR = ["1", "2", "3", "4", "5", "6"];
+
+const adSoyad = z
+  .string()
+  .trim()
+  .min(3, "Ad soyad en az 3 karakter olmalı.")
+  .regex(/(?:[A-Za-zÇĞİÖŞÜçğıöşü].*){2}/, "Ad soyad en az 2 harf içermeli.");
+
+const sinifAlani = z
+  .string()
+  .refine((v) => SINIFLAR.includes(v), "Sınıf seçin.");
+
 const ortakAlanlar = {
-  adSoyad: z.string().trim().min(3, "Ad soyad en az 3 karakter olmalı."),
+  adSoyad,
   sifre: z.string().regex(SIFRE_KURALI, SIFRE_HATA),
   sifreTekrar: z.string(),
   kvkk: z.literal(true, "Devam etmek için aydınlatma metnini onaylamalısınız."),
@@ -105,7 +117,7 @@ export const kayitSemasi = z
           if (hata) ctx.addIssue({ code: "custom", message: hata });
         }),
         bolum: z.string().min(1, "Bölüm seçin."),
-        sinif: z.string().min(1, "Sınıf seçin."),
+        sinif: sinifAlani,
       })
       .superRefine((veri, ctx) => {
         const no = ogrenciNumarasi(veri.eposta);
@@ -161,7 +173,7 @@ export const profilSemalari = {
   student: z.object({
     adSoyad: ortakAlanlar.adSoyad,
     bolum: z.string().min(1, "Bölüm seçin."),
-    sinif: z.string().min(1, "Sınıf seçin."),
+    sinif: sinifAlani,
     hakkinda,
   }),
   mentor: z.object({

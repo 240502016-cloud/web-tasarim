@@ -6,6 +6,7 @@ import {
   BOLUMLER,
   GUVENLIK_SORULARI,
   SIFRE_IPUCU,
+  SINIFLAR,
   UZMANLIK_ALANLARI,
   kayitSemasi,
 } from "../lib/dogrulama";
@@ -133,7 +134,7 @@ export default function Kayit() {
                     <FormAlani id="sinif" etiket="Sınıf" hata={errors.sinif}>
                       <select {...register("sinif")}>
                         <option value="">Seçiniz</option>
-                        {["1", "2", "3", "4"].map((s) => (
+                        {SINIFLAR.map((s) => (
                           <option key={s}>{s}</option>
                         ))}
                       </select>

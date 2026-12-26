@@ -11,6 +11,7 @@ import { soruAyarla, sorumuGetir } from "../api/guvenlik";
 import {
   BOLUMLER,
   GUVENLIK_SORULARI,
+  SINIFLAR,
   UZMANLIK_ALANLARI,
   guvenlikSorusuSemasi,
   profilSemalari,
@@ -74,7 +75,7 @@ function ProfilFormu({ profil, onKaydet }) {
             <FormAlani id="sinif" etiket="Sınıf" hata={errors.sinif}>
               <select {...register("sinif")}>
                 <option value="">Seçiniz</option>
-                {["1", "2", "3", "4", "5", "6"].map((s) => (
+                {SINIFLAR.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
