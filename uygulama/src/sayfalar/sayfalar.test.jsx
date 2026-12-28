@@ -80,6 +80,20 @@ describe("öğrenci", () => {
     expect(await screen.findByRole("link", { name: "Başvur" })).toHaveAttribute("href", "/giris");
   });
 
+  test("Panelim: güvenlik sorusu olmayan hesaba uyarı gösterilir", async () => {
+    const asil = sahteSupabase.rpc;
+    const casus = vi
+      .spyOn(sahteSupabase, "rpc")
+      .mockImplementation((ad) =>
+        ad === "guvenlik_sorum" ? Promise.resolve({ data: null, error: null }) : asil(ad),
+      );
+    ciz("/panelim", KIMLIK.ayse);
+    expect(
+      await screen.findByRole("link", { name: "Profilinden güvenlik sorusu ekle" }),
+    ).toHaveAttribute("href", "/profil");
+    casus.mockRestore();
+  });
+
   test("sekmeye geri dönünce yarım kalan form silinmez", async () => {
     ciz("/profil", KIMLIK.ayse);
     const alan = await screen.findByLabelText("Ad Soyad");

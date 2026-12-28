@@ -130,44 +130,41 @@ test("doğru soru ve cevap şifreyi değiştirir; yanlış soru reddedilir", asy
   assert.equal(rows[0].hatali_deneme, 0, "başarılı sıfırlama sayacı sıfırlar");
 });
 
-test("artan kilit süreleri (15 -> 60 -> 360 dk) ve 20. hatada kalıcı kilit (H-02)", async () => {
-  // 1. kilit: 5. yanlışta 15 dk
-  for (let i = 0; i < 4; i++) {
-    assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "hatali" });
-  }
-  assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "kilitli", dakika: 15 });
-  assert.equal((await sifirla(AYSE, "yılmaz", "BaskaSifre1")).durum, "kilitli");
+test("artan kilit (15 -> 60 -> 360 dk, 20. hatada kalıcı) dışarıya belli edilmez (H-01, H-02)", async () => {
+  const kayit = async () =>
+    (
+      await db.query(
+        `select kalici_kilit, round(extract(epoch from kilit_bitis - now()) / 60)::int as dakika
+         from public.guvenlik_sorulari where user_id = $1`,
+        [ayse],
+      )
+    ).rows[0];
+  const besYanlis = async () => {
+    for (let i = 0; i < 5; i++)
+      assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "hatali" });
+  };
 
-  // Kilit süresi dolunca sayaç sıfırlanmaz; 10. yanlışta 60 dk kilit
-  await db.query(
-    "update public.guvenlik_sorulari set kilit_bitis = now() - interval '1 second' where user_id = $1",
-    [ayse],
-  );
-  for (let i = 0; i < 4; i++) {
-    assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "hatali" });
+  for (const dakika of [15, 60, 360]) {
+    await besYanlis();
+    assert.equal((await kayit()).dakika, dakika);
+    // Kilitliyken doğru cevap da işe yaramaz; yanıt var olmayan hesaptakiyle aynıdır
+    assert.deepEqual(await sifirla(AYSE, "yılmaz", "BaskaSifre1"), { durum: "hatali" });
+    // Süre dolunca sayaç sıfırlanmaz, kaldığı yerden devam eder
+    await db.query(
+      "update public.guvenlik_sorulari set kilit_bitis = now() - interval '1 second' where user_id = $1",
+      [ayse],
+    );
   }
-  assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "kilitli", dakika: 60 });
+  await besYanlis();
+  assert.equal((await kayit()).kalici_kilit, true);
+  assert.deepEqual(await sifirla(AYSE, "yılmaz", "BaskaSifre1"), { durum: "hatali" });
+  assert.equal(await sifreDogruMu(ayse, "YeniSifre9"), true);
 
-  // 15. yanlışta 360 dk kilit
-  await db.query(
-    "update public.guvenlik_sorulari set kilit_bitis = now() - interval '1 second' where user_id = $1",
-    [ayse],
-  );
-  for (let i = 0; i < 4; i++) {
-    await sifirla(AYSE, "tahmin", "BaskaSifre1");
-  }
-  assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "kilitli", dakika: 360 });
-
-  // 20. yanlışta kalıcı kilit
-  await db.query(
-    "update public.guvenlik_sorulari set kilit_bitis = now() - interval '1 second' where user_id = $1",
-    [ayse],
-  );
-  for (let i = 0; i < 4; i++) {
-    await sifirla(AYSE, "tahmin", "BaskaSifre1");
-  }
-  assert.deepEqual(await sifirla(AYSE, "tahmin", "BaskaSifre1"), { durum: "kalici_kilit" });
-  assert.deepEqual(await sifirla(AYSE, "yılmaz", "BaskaSifre1"), { durum: "kalici_kilit" });
+  // Hesabına girebilen kullanıcı sorusunu yenileyerek kilidi kaldırır
+  await olarak(db, ayse, "select public.guvenlik_sorusu_ayarla($1, 'Yılmaz', 'YeniSifre9')", [
+    SORU,
+  ]);
+  assert.equal((await kayit()).kalici_kilit, false);
 });
 
 test("hesap silme mevcut şifre gerektirir ve güvenlik sorusunu da siler (H-06)", async () => {

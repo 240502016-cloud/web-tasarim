@@ -15,7 +15,7 @@ export async function soruAyarla({ guvenlikSorusu, guvenlikCevabi, mevcutSifre }
   );
 }
 
-// Dönen durum: tamam | hatali | kilitli (dakika) | kalici_kilit
+// Dönen durum: tamam | hatali. Kilitli hesap da "hatali" döner; hesabın varlığı belli edilmez (H-01)
 export async function soruylaSifirla(eposta, guvenlikSorusu, cevap, yeniSifre) {
   return sonuc(
     await supabase.rpc("sifreyi_soruyla_sifirla", {

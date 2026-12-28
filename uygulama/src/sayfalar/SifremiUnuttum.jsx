@@ -11,7 +11,7 @@ import FormAlani from "../bilesenler/FormAlani";
 // Sunucuda e-posta gönderimi (SMTP) ayarlanınca .env'de VITE_EPOSTA_SIFIRLAMA=true yapılır
 const EPOSTA_ACIK = import.meta.env.VITE_EPOSTA_SIFIRLAMA === "true";
 const NOTR_HATA =
-  "E-posta adresi, güvenlik sorusu veya cevap doğrulanamadı. Bilgilerini kontrol edip tekrar dene.";
+  "E-posta adresi, güvenlik sorusu veya cevap doğrulanamadı. Bilgilerini kontrol edip tekrar dene. Her 5 yanlış denemede sıfırlama bir süre kilitlenir (15 dakika, 1 saat, 6 saat); 20 yanlıştan sonra platform yöneticisine başvurman gerekir.";
 
 export default function SifremiUnuttum() {
   const navigate = useNavigate();
@@ -28,21 +28,10 @@ export default function SifremiUnuttum() {
   async function gonder(veri) {
     setHata("");
     try {
-      const sonuc = await soruylaSifirla(
-        veri.eposta,
-        veri.guvenlikSorusu,
-        veri.cevap,
-        veri.sifre,
-      );
+      const sonuc = await soruylaSifirla(veri.eposta, veri.guvenlikSorusu, veri.cevap, veri.sifre);
       if (sonuc.durum === "tamam") {
         toast.success("Şifren değiştirildi. Yeni şifrenle giriş yapabilirsin.");
         navigate("/giris", { replace: true });
-      } else if (sonuc.durum === "kalici_kilit") {
-        setHata(
-          "Çok fazla başarısız deneme nedeniyle güvenlik sorusuyla sıfırlama kilitlendi. Şifreni sıfırlamak için platform yöneticisine başvur.",
-        );
-      } else if (sonuc.durum === "kilitli") {
-        setHata(`Çok fazla yanlış deneme yapıldı. ${sonuc.dakika} dakika sonra tekrar dene.`);
       } else {
         setHata(NOTR_HATA);
       }
@@ -74,7 +63,10 @@ export default function SifremiUnuttum() {
     <div className="kapsayici dar-form">
       <div className="sayfa-baslik">
         <h1>Şifremi Unuttum</h1>
-        <p>E-posta adresini, kayıtta seçtiğin güvenlik sorusunu ve cevabını girerek yeni şifre belirle.</p>
+        <p>
+          E-posta adresini, kayıtta seçtiğin güvenlik sorusunu ve cevabını girerek yeni şifre
+          belirle.
+        </p>
       </div>
 
       <div className="panel">

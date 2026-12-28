@@ -7,6 +7,7 @@ import { kullanicininProjeleri } from "../api/projeler";
 import { basvuruDurumuDegistir, benimBasvurularim } from "../api/basvurular";
 import { onerilenProjeler } from "../api/eslesme";
 import { gelenTalepler, talebeYanitVer } from "../api/mentorluk";
+import { sorumuGetir } from "../api/guvenlik";
 import { yaklasanGorusmelerim } from "../api/gorusmeler";
 import PuanRozeti from "../bilesenler/PuanRozeti";
 import ProjeKarti from "../bilesenler/ProjeKarti";
@@ -238,6 +239,7 @@ function Projelerim({ profil }) {
 
 export default function Panelim() {
   const { profil, kullanici } = useOturum();
+  const soru = useQuery({ queryKey: ["guvenlik-sorum"], queryFn: sorumuGetir });
   if (!profil)
     return (
       <div className="kapsayici">
@@ -261,6 +263,13 @@ export default function Panelim() {
         )}
       </div>
 
+      {/* H-03: Sorusu olmayan (eski) hesap şifresini unutursa kendi başına sıfırlayamaz */}
+      {soru.isSuccess && !soru.data && (
+        <p className="uyari-kutusu alt-bosluk" role="status">
+          Güvenlik sorun yok. Şifreni unutursan hesabına yeniden giremezsin.{" "}
+          <Link to="/profil">Profilinden güvenlik sorusu ekle</Link>.
+        </p>
+      )}
       {profil.beceriler.length === 0 && profil.rol !== "admin" && (
         <p className="bilgi-kutusu alt-bosluk">
           Henüz beceri eklemedin. Sana uygun projelerin önerilebilmesi için{" "}
