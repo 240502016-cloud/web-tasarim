@@ -1,10 +1,14 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
-import toast from "react-hot-toast";
-import { bildirimleriGetir, okunduYap, tumunuOkunduYap } from "../api/bildirimler";
+import {
+  BILDIRIM_SAYFA_BOYUTU,
+  bildirimleriGetir,
+  okunduYap,
+  tumunuOkunduYap,
+} from "../api/bildirimler";
 import { bildirimBaglantisi, bildirimMetni } from "../lib/bildirimMetni";
 import { useIslem } from "../lib/useIslem";
 import { BosDurum, HataMesaji, Yukleniyor } from "../bilesenler/Durumlar";
@@ -12,42 +16,14 @@ import { BosDurum, HataMesaji, Yukleniyor } from "../bilesenler/Durumlar";
 export default function Bildirimler() {
   const { calistir, calisiyor } = useIslem();
   const queryClient = useQueryClient();
-  const sorgu = useQuery({ queryKey: ["bildirimler"], queryFn: () => bildirimleriGetir() });
-  const [eskiBildirimler, setEskiBildirimler] = useState([]);
-  const [ekDahaFazla, setEkDahaFazla] = useState(null);
-  const [eskiYukleniyor, setEskiYukleniyor] = useState(false);
-
-  const ilkSayfa = sorgu.data?.bildirimler ?? [];
-  const dahaFazla = ekDahaFazla ?? sorgu.data?.dahaFazla ?? false;
-
-  const tumBildirimler = (() => {
-    const gorulen = new Set();
-    const birlesik = [];
-    for (const b of [...ilkSayfa, ...eskiBildirimler]) {
-      if (!gorulen.has(b.id)) {
-        gorulen.add(b.id);
-        birlesik.push(b);
-      }
-    }
-    return birlesik;
-  })();
-
-  const okunmamis = tumBildirimler.filter((b) => !b.okundu).length;
-
-  async function dahaFazlaYukle() {
-    const sonTarih = tumBildirimler[tumBildirimler.length - 1]?.tarih;
-    if (!sonTarih) return;
-    setEskiYukleniyor(true);
-    try {
-      const sonuc = await bildirimleriGetir({ oncekiTarih: sonTarih });
-      setEskiBildirimler((onceki) => [...onceki, ...sonuc.bildirimler]);
-      setEkDahaFazla(sonuc.dahaFazla);
-    } catch (hata) {
-      toast.error(hata.message);
-    } finally {
-      setEskiYukleniyor(false);
-    }
-  }
+  const [limit, setLimit] = useState(BILDIRIM_SAYFA_BOYUTU);
+  const sorgu = useQuery({
+    queryKey: ["bildirimler", limit],
+    queryFn: () => bildirimleriGetir(limit),
+    placeholderData: keepPreviousData,
+  });
+  const bildirimler = sorgu.data?.bildirimler ?? [];
+  const okunmamis = bildirimler.filter((b) => !b.okundu).length;
 
   return (
     <div className="kapsayici dar-sayfa">
@@ -72,10 +48,10 @@ export default function Bildirimler() {
 
       {sorgu.isPending && <Yukleniyor />}
       {sorgu.isError && <HataMesaji hata={sorgu.error} />}
-      {sorgu.isSuccess && tumBildirimler.length === 0 && <BosDurum>Henüz bildirimin yok.</BosDurum>}
+      {sorgu.isSuccess && bildirimler.length === 0 && <BosDurum>Henüz bildirimin yok.</BosDurum>}
 
       <ul className="bildirim-listesi">
-        {tumBildirimler.map((b) => (
+        {bildirimler.map((b) => (
           <li key={b.id} className={b.okundu ? undefined : "okunmamis"}>
             <Link
               to={bildirimBaglantisi(b.tur, b.veri)}
@@ -93,15 +69,15 @@ export default function Bildirimler() {
         ))}
       </ul>
 
-      {dahaFazla && (
+      {sorgu.data?.dahaFazla && (
         <div className="ust-bosluk">
           <button
             type="button"
             className="buton buton-cizgili buton-tam"
-            disabled={eskiYukleniyor}
-            onClick={dahaFazlaYukle}
+            disabled={sorgu.isPlaceholderData}
+            onClick={() => setLimit(limit + BILDIRIM_SAYFA_BOYUTU)}
           >
-            {eskiYukleniyor ? "Yükleniyor..." : "Daha fazla bildirim yükle"}
+            {sorgu.isPlaceholderData ? "Yükleniyor..." : "Daha fazla bildirim yükle"}
           </button>
         </div>
       )}

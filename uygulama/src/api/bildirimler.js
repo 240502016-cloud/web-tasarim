@@ -2,32 +2,25 @@ import { supabase, sonuc } from "../lib/supabase";
 
 export const BILDIRIM_SAYFA_BOYUTU = 50;
 
-export async function bildirimleriGetir({
-  oncekiTarih = null,
-  limit = BILDIRIM_SAYFA_BOYUTU,
-} = {}) {
-  let sorgu = supabase
-    .from("notifications")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(limit + 1);
-
-  if (oncekiTarih) {
-    sorgu = sorgu.lt("created_at", oncekiTarih);
-  }
-
-  const satirlar = sonuc(await sorgu);
-  const dahaFazla = satirlar.length > limit;
-  const parca = dahaFazla ? satirlar.slice(0, limit) : satirlar;
+// Son `limit` bildirim; daha eskiler limit büyütülerek istenir (H-17), böylece
+// "okundu" işaretlemesi ekrandaki bütün bildirimlere yansır.
+export async function bildirimleriGetir(limit = BILDIRIM_SAYFA_BOYUTU) {
+  const satirlar = sonuc(
+    await supabase
+      .from("notifications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit + 1),
+  );
   return {
-    bildirimler: parca.map((s) => ({
+    bildirimler: satirlar.slice(0, limit).map((s) => ({
       id: s.id,
       tur: s.type,
       veri: s.payload,
       okundu: Boolean(s.read_at),
       tarih: s.created_at,
     })),
-    dahaFazla,
+    dahaFazla: satirlar.length > limit,
   };
 }
 

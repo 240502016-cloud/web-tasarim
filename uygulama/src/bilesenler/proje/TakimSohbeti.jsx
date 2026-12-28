@@ -3,75 +3,54 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isToday } from "date-fns";
 import { tr } from "date-fns/locale";
 import toast from "react-hot-toast";
-import { mesajGonder, mesajiDonustur, mesajlariDinle, mesajlariGetir } from "../../api/mesajlar";
+import {
+  MESAJ_SAYFA_BOYUTU,
+  mesajGonder,
+  mesajiDonustur,
+  mesajlariDinle,
+  mesajlariGetir,
+} from "../../api/mesajlar";
 import { Yukleniyor } from "../Durumlar";
 import SikayetDugmesi from "../SikayetDugmesi";
 
 // Proje ekibinin (üyeler + mentör) anlık mesajlaştığı alan (FR-25)
 export default function TakimSohbeti({ proje, profil }) {
   const queryClient = useQueryClient();
+  const [limit, setLimit] = useState(MESAJ_SAYFA_BOYUTU);
   const anahtar = ["mesajlar", proje.id];
-  const sorgu = useQuery({ queryKey: anahtar, queryFn: () => mesajlariGetir(proje.id) });
-  const [eskiMesajlar, setEskiMesajlar] = useState([]);
-  const [ekDahaFazla, setEkDahaFazla] = useState(null);
-  const [eskiYukleniyor, setEskiYukleniyor] = useState(false);
+  const sorgu = useQuery({
+    queryKey: [...anahtar, limit],
+    queryFn: () => mesajlariGetir(proje.id, limit),
+    // Eski mesajlar yüklenirken aynı projenin mevcut mesajları ekranda kalsın
+    placeholderData: (onceki, oncekiSorgu) =>
+      oncekiSorgu?.queryKey[1] === proje.id ? onceki : undefined,
+  });
   const [metin, setMetin] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const listeRef = useRef(null);
 
-  const guncelMesajlar = sorgu.data?.mesajlar ?? [];
-  const dahaFazla = ekDahaFazla ?? sorgu.data?.dahaFazla ?? false;
-
-  // Eski + güncel mesajları tekrar etmeden birleştir
-  const tumMesajlar = (() => {
-    const gorulen = new Set();
-    const birlesik = [];
-    for (const m of [...eskiMesajlar, ...guncelMesajlar]) {
-      if (!gorulen.has(m.id)) {
-        gorulen.add(m.id);
-        birlesik.push(m);
-      }
-    }
-    return birlesik;
-  })();
+  const mesajlar = sorgu.data?.mesajlar ?? [];
+  const sonMesajId = mesajlar.at(-1)?.id;
 
   // Yeni mesajlar Supabase Realtime ile anında gelir
   useEffect(() => {
     return mesajlariDinle(proje.id, (satir) => {
-      queryClient.setQueryData(["mesajlar", proje.id], (eski) => {
-        const mevcut = eski?.mesajlar ?? [];
-        if (mevcut.some((m) => m.id === satir.id)) return eski;
-        return {
-          mesajlar: [...mevcut, mesajiDonustur(satir)],
-          dahaFazla: eski?.dahaFazla ?? false,
-        };
-      });
+      queryClient.setQueriesData({ queryKey: ["mesajlar", proje.id] }, (eski) =>
+        !eski || eski.mesajlar.some((m) => m.id === satir.id)
+          ? eski
+          : { ...eski, mesajlar: [...eski.mesajlar, mesajiDonustur(satir)] },
+      );
     });
   }, [proje.id, queryClient]);
 
   // Yeni mesajda en alta kaydır (eski mesaj yüklenirken en alta atlama)
   useEffect(() => {
     if (listeRef.current) listeRef.current.scrollTop = listeRef.current.scrollHeight;
-  }, [guncelMesajlar.length]);
+  }, [sonMesajId]);
 
   // Realtime ile gelen mesajda gönderenin adı yok; ekip listesinden bulunur
   const adlar = new Map(proje.uyeler.map((u) => [u.id, u.adSoyad]));
   if (proje.mentor) adlar.set(proje.mentor.id, `${proje.mentor.adSoyad} (mentör)`);
-
-  async function dahaEskiYukle() {
-    const enEski = tumMesajlar[0]?.tarih;
-    if (!enEski) return;
-    setEskiYukleniyor(true);
-    try {
-      const sonuc = await mesajlariGetir(proje.id, { oncekiTarih: enEski });
-      setEskiMesajlar((onceki) => [...sonuc.mesajlar, ...onceki]);
-      setEkDahaFazla(sonuc.dahaFazla);
-    } catch (hata) {
-      toast.error(hata.message);
-    } finally {
-      setEskiYukleniyor(false);
-    }
-  }
 
   async function gonder(e) {
     e.preventDefault();
@@ -97,20 +76,20 @@ export default function TakimSohbeti({ proje, profil }) {
 
       <div className="sohbet" ref={listeRef} aria-live="polite">
         {sorgu.isPending && <Yukleniyor />}
-        {dahaFazla && (
+        {sorgu.data?.dahaFazla && (
           <button
             type="button"
             className="buton buton-kucuk buton-cizgili"
-            disabled={eskiYukleniyor}
-            onClick={dahaEskiYukle}
+            disabled={sorgu.isPlaceholderData}
+            onClick={() => setLimit(limit + MESAJ_SAYFA_BOYUTU)}
           >
-            {eskiYukleniyor ? "Yükleniyor..." : "Daha eski mesajları yükle"}
+            {sorgu.isPlaceholderData ? "Yükleniyor..." : "Daha eski mesajları yükle"}
           </button>
         )}
-        {sorgu.isSuccess && tumMesajlar.length === 0 && (
+        {sorgu.isSuccess && mesajlar.length === 0 && (
           <p className="soluk">Henüz mesaj yok. İlk mesajı sen yaz!</p>
         )}
-        {tumMesajlar.map((m) => {
+        {mesajlar.map((m) => {
           const benim = m.gonderenId === profil.id;
           const tarih = new Date(m.tarih);
           return (

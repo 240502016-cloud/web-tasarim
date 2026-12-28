@@ -98,9 +98,9 @@ services:
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
-      # supabase/config.toml ile aynı şifre kuralı: en az 8 karakter, harf ve rakam
+      # supabase/config.toml ile aynı şifre kuralı: en az 8 karakter, küçük harf, büyük harf ve rakam
       GOTRUE_PASSWORD_MIN_LENGTH: 8
-      GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
+      GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
       GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
 
   rest:

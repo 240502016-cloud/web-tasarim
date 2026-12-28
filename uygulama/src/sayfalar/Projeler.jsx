@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { projeleriGetir, projeleriSayfaliGetir } from "../api/projeler";
 import { becerileriGetir } from "../api/beceriler";
@@ -24,24 +24,25 @@ export default function Projeler() {
   // Telefonda filtreler varsayılan olarak kapalı; listeyi itmesin
   const [filtrelerAcik, setFiltrelerAcik] = useState(false);
 
-  // Çoklu beceri filtresi, "sadece boş yer" veya "boş yere göre" sıralama istemci hesaplaması gerektirir;
-  // diğer tüm durumlarda (varsayılan liste, durum filtresi, arama, A-Z/yeni) sunucu taraflı sayfalama kullanılır (H-15).
+  // Varsayılan liste ve durum filtresinde sayfalar sunucudan tek tek gelir (H-15). Arama (beceri
+  // adları ve Türkçe İ/ı eşleşmesi), beceri ve boş yer filtreleri ile diğer sıralamalar tüm
+  // listeye bakmayı gerektirir; bunlar projeleriFiltrele ile tarayıcıda yapılır.
   const sunucuSayfalama =
-    beceriler.length === 0 && !sadeceBosYer && siralama !== "bos-yer";
+    !aranan.trim() && beceriler.length === 0 && !sadeceBosYer && siralama === "yeni";
 
   const beceriListesi = useQuery({ queryKey: ["beceriler"], queryFn: becerileriGetir });
 
   const sayfaliSorgu = useQuery({
-    queryKey: ["projeler-sayfali", sayfa, durum, aranan, siralama],
+    queryKey: ["projeler-sayfali", sayfa, durum, profil?.id],
     queryFn: () =>
       projeleriSayfaliGetir({
         sayfa,
         sayfaBoyutu: SAYFA_BOYUTU,
         durum,
-        aranan,
-        siralama,
+        kullaniciId: profil?.id ?? null,
       }),
     enabled: sunucuSayfalama,
+    placeholderData: keepPreviousData,
   });
 
   const tumProjeler = useQuery({
@@ -67,7 +68,16 @@ export default function Projeler() {
             siralama,
             kullaniciId: profil?.id ?? null,
           }),
-    [sunucuSayfalama, tumProjeler.data, aranan, beceriler, durum, sadeceBosYer, siralama, profil?.id],
+    [
+      sunucuSayfalama,
+      tumProjeler.data,
+      aranan,
+      beceriler,
+      durum,
+      sadeceBosYer,
+      siralama,
+      profil?.id,
+    ],
   );
 
   const aktifSorgu = sunucuSayfalama ? sayfaliSorgu : tumProjeler;

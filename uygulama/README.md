@@ -95,7 +95,7 @@ Veritabanı testleri `supabase/migrations` içindeki SQL dosyalarını, tarayıc
 3. **Authentication → URL Configuration**
    - Site URL: `https://<vercel-adresin>`
    - Redirect URLs: `https://<vercel-adresin>/giris`, `https://<vercel-adresin>/sifre-yenile`
-4. **Authentication → Providers → Email:** "Confirm email" açık olsun. Şifre en az 8 karakter, harf ve rakam içersin (Password requirements: *Letters and digits*).
+4. **Authentication → Providers → Email:** "Confirm email" açık olsun. Şifre en az 8 karakter, büyük harf, küçük harf ve rakam içersin (Password requirements: *Lowercase, uppercase letters and digits*).
 5. **Authentication → Emails → SMTP:** Supabase'in yerleşik e-posta servisi saatte birkaç e-postayla sınırlıdır. Gerçek kullanıcılar için bir SMTP sağlayıcısı (ör. Resend, Brevo) bağla.
 6. **İlk yöneticiyi ata:** Kendi hesabınla kayıt ol, sonra **SQL Editor**'de çalıştır:
    ```sql

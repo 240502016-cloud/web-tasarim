@@ -259,7 +259,10 @@ function sorgu(tablo) {
       satirlar = satirlar.filter((s) => !(alan in s) || s[alan] === deger);
       return zincir;
     },
-    lt: () => zincir,
+    neq(alan, deger) {
+      satirlar = satirlar.filter((s) => s[alan] !== deger);
+      return zincir;
+    },
     range: () => zincir,
     or: () => zincir,
     order: () => zincir,

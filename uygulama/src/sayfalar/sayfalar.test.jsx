@@ -1,7 +1,7 @@
 // Giriş gerektiren sayfaların, veritabanından gelen gerçek biçimdeki veriyle
 // hatasız çizildiğini ve role göre doğru bölümleri gösterdiğini test eder.
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KIMLIK, girisYapmisOl, sahteSupabase } from "../test/sahteSupabase";
@@ -78,6 +78,26 @@ describe("öğrenci", () => {
   test("ziyaretçi proje sayfasında Başvur'a basınca girişe yönlendirilir", async () => {
     ciz(`/projeler/${KIMLIK.proje}`, null);
     expect(await screen.findByRole("link", { name: "Başvur" })).toHaveAttribute("href", "/giris");
+  });
+
+  test("sekmeye geri dönünce yarım kalan form silinmez", async () => {
+    ciz("/profil", KIMLIK.ayse);
+    const alan = await screen.findByLabelText("Ad Soyad");
+    fireEvent.change(alan, { target: { value: "Ayşe Yarım" } });
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(screen.getByLabelText("Ad Soyad")).toHaveValue("Ayşe Yarım");
+  });
+
+  test("Projeler: arama beceri adlarında da çalışır, özel karakterler hata vermez", async () => {
+    ciz("/projeler", null);
+    expect(await screen.findByText("1 proje bulundu")).toBeInTheDocument();
+    const kutu = screen.getByRole("searchbox");
+    fireEvent.change(kutu, { target: { value: "javascript" } });
+    expect(await screen.findByText("1 proje bulundu")).toBeInTheDocument();
+    fireEvent.change(kutu, { target: { value: 'C++ ("x")' } });
+    expect(await screen.findByText("0 proje bulundu")).toBeInTheDocument();
   });
 
   test("Profilim: bilgiler ve beceriler", async () => {

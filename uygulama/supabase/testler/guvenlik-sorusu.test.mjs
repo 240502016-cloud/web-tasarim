@@ -46,6 +46,15 @@ test("kayıtta güvenlik sorusu atomik olarak kaydedilir (H-03)", async () => {
   });
   const { rows } = await olarak(db, zeynep, "select public.guvenlik_sorum() as soru");
   assert.equal(rows[0].soru, "Doğduğun şehir neresi?");
+
+  // Düz metin cevap auth.users içinde (ve oturum anahtarında) kalmaz, diğer bilgiler durur
+  const { rows: u } = await db.query(
+    "select raw_user_meta_data as m from auth.users where id = $1",
+    [zeynep],
+  );
+  assert.equal("security_answer" in u[0].m, false);
+  assert.equal("security_question" in u[0].m, false);
+  assert.equal(u[0].m.full_name, "Zeynep Demir");
 });
 
 test("soru yalnız giriş yapan kullanıcı tarafından, mevcut şifreyle belirlenir", async () => {

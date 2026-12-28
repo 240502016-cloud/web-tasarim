@@ -1,4 +1,4 @@
-import { supabase, sonuc } from "../lib/supabase";
+import { supabase, sonuc, hataMetni } from "../lib/supabase";
 
 // Ziyaretçiler profil ve takım üyesi tablolarını okuyamaz: sahip/mentör null, üye listesi boş
 // gelir. Takım doluluğu için yalnızca sayı (member_count) herkese açıktır.
@@ -60,40 +60,38 @@ export async function projeleriGetir() {
   return satirlar.map(projeyiDonustur);
 }
 
-// H-15: Sunucu taraflı sayfalama (temel filtre ve sıralamalarda yalnızca ilgili sayfa çekilir)
+// H-15: Sunucu taraflı sayfalama; yalnızca ilgili sayfa çekilir (en yeniden eskiye).
+// İptal edilen projeleri yalnızca sahibi görür (H-19); yönetici de burada yalnızca kendininkini görür.
 export async function projeleriSayfaliGetir({
   sayfa = 1,
   sayfaBoyutu = 12,
   durum = "tumu",
-  aranan = "",
-  siralama = "yeni",
+  kullaniciId = null,
 } = {}) {
   const baslangic = (sayfa - 1) * sayfaBoyutu;
-  const bitis = baslangic + sayfaBoyutu - 1;
-
   let sorgu = supabase.from("projects").select(LISTE_ALANLARI, { count: "exact" });
 
-  if (durum !== "tumu") {
-    sorgu = sorgu.eq("status", durum);
+  if (durum !== "tumu") sorgu = sorgu.eq("status", durum);
+  if (durum === "cancelled") {
+    if (!kullaniciId) return { projeler: [], toplam: 0 };
+    sorgu = sorgu.eq("owner_id", kullaniciId);
+  } else if (durum === "tumu") {
+    sorgu = kullaniciId
+      ? sorgu.or(`status.neq.cancelled,owner_id.eq.${kullaniciId}`)
+      : sorgu.neq("status", "cancelled");
   }
 
-  const temizArama = aranan.trim().replaceAll(",", " ");
-  if (temizArama) {
-    sorgu = sorgu.or(`title.ilike.%${temizArama}%,description.ilike.%${temizArama}%`);
-  }
+  const { data, count, error } = await sorgu
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(baslangic, baslangic + sayfaBoyutu - 1);
 
-  if (siralama === "ad") {
-    sorgu = sorgu.order("title", { ascending: true });
-  } else {
-    sorgu = sorgu.order("created_at", { ascending: false });
+  // Bu arada proje silindiyse istenen sayfa artık olmayabilir: bir önceki sayfaya dön
+  if (error?.code === "PGRST103" && sayfa > 1) {
+    return projeleriSayfaliGetir({ sayfa: sayfa - 1, sayfaBoyutu, durum, kullaniciId });
   }
-
-  const { data, count, error } = await sorgu.range(baslangic, bitis);
-  if (error) throw error;
-  return {
-    projeler: (data ?? []).map(projeyiDonustur),
-    toplam: count ?? (data ?? []).length,
-  };
+  if (error) throw new Error(hataMetni(error));
+  return { projeler: data.map(projeyiDonustur), toplam: count ?? data.length };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

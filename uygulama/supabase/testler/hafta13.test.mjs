@@ -237,3 +237,14 @@ test("kullanıcı yalnızca kendi bildirimini okundu yapabilir, içeriğini değ
     /permission denied/,
   );
 });
+
+test("askıya alınan lider görüşmeyi düzenleyemez", async () => {
+  const guncelle = () =>
+    olarak(db, lider, "update public.meetings set duration_min = 30 where project_id = $1", [
+      projeId,
+    ]);
+  assert.ok((await guncelle()).affectedRows > 0);
+  await db.query("update public.profiles set is_suspended = true where id = $1", [lider]);
+  assert.equal((await guncelle()).affectedRows, 0);
+  await db.query("update public.profiles set is_suspended = false where id = $1", [lider]);
+});

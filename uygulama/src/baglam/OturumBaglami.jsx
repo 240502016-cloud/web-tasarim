@@ -23,28 +23,32 @@ export function OturumSaglayici({ children }) {
 
   const kullaniciId = oturum?.user?.id;
 
-  const profilYenile = useCallback(async () => {
-    if (!kullaniciId) {
-      setProfil(null);
-      setProfilYukleniyor(false);
-      return;
-    }
-    setProfilYukleniyor(true);
-    try {
-      const p = await profilGetir(kullaniciId);
-      if (p?.askida) {
-        toast.error("Hesabın yönetici tarafından askıya alındı.");
-        await supabase.auth.signOut();
+  // sessiz: yükleniyor durumuna geçmeden yeniler; açık sayfa ve yarım kalan formlar kaybolmaz
+  const profilYenile = useCallback(
+    async ({ sessiz = false } = {}) => {
+      if (!kullaniciId) {
         setProfil(null);
-      } else {
-        setProfil(p);
+        setProfilYukleniyor(false);
+        return;
       }
-    } catch (e) {
-      toast.error(e.message);
-    } finally {
-      setProfilYukleniyor(false);
-    }
-  }, [kullaniciId]);
+      if (!sessiz) setProfilYukleniyor(true);
+      try {
+        const p = await profilGetir(kullaniciId);
+        if (p?.askida) {
+          toast.error("Hesabın yönetici tarafından askıya alındı.");
+          await supabase.auth.signOut();
+          setProfil(null);
+        } else {
+          setProfil(p);
+        }
+      } catch (e) {
+        if (!sessiz) toast.error(e.message);
+      } finally {
+        setProfilYukleniyor(false);
+      }
+    },
+    [kullaniciId],
+  );
 
   const oturumHazir = oturum !== undefined;
 
@@ -80,7 +84,7 @@ export function OturumSaglayici({ children }) {
       .subscribe();
 
     const kontrolEt = () => {
-      if (document.visibilityState === "visible") profilYenile();
+      if (document.visibilityState === "visible") profilYenile({ sessiz: true });
     };
     window.addEventListener("focus", kontrolEt);
     document.addEventListener("visibilitychange", kontrolEt);

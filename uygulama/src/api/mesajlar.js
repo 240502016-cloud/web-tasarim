@@ -12,30 +12,22 @@ export function mesajiDonustur(satir) {
 
 export const MESAJ_SAYFA_BOYUTU = 100;
 
-// Son mesajlar (eskiden yeniye); oncekiTarih verilirse ondan önceki sayfa yüklenir (H-16)
-export async function mesajlariGetir(
-  projeId,
-  { oncekiTarih = null, limit = MESAJ_SAYFA_BOYUTU } = {},
-) {
-  let sorgu = supabase
-    .from("messages")
-    .select(
-      "id, sender_id, content, created_at, sender:profiles!messages_sender_id_fkey(full_name)",
-    )
-    .eq("project_id", projeId)
-    .order("created_at", { ascending: false })
-    .limit(limit + 1);
-
-  if (oncekiTarih) {
-    sorgu = sorgu.lt("created_at", oncekiTarih);
-  }
-
-  const satirlar = sonuc(await sorgu);
-  const dahaFazla = satirlar.length > limit;
-  const parca = dahaFazla ? satirlar.slice(0, limit) : satirlar;
+// Son `limit` mesaj, eskiden yeniye. Daha eskiler limit büyütülerek istenir (H-16); böylece
+// yeni mesaj gelince ya da liste yenilenince arada eksik mesaj kalmaz.
+export async function mesajlariGetir(projeId, limit = MESAJ_SAYFA_BOYUTU) {
+  const satirlar = sonuc(
+    await supabase
+      .from("messages")
+      .select(
+        "id, sender_id, content, created_at, sender:profiles!messages_sender_id_fkey(full_name)",
+      )
+      .eq("project_id", projeId)
+      .order("created_at", { ascending: false })
+      .limit(limit + 1),
+  );
   return {
-    mesajlar: parca.map(mesajiDonustur).reverse(),
-    dahaFazla,
+    mesajlar: satirlar.slice(0, limit).map(mesajiDonustur).reverse(),
+    dahaFazla: satirlar.length > limit,
   };
 }
 

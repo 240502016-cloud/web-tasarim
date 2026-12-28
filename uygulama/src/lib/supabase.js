@@ -25,7 +25,7 @@ export function hataMetni(hata) {
     [/User already registered/i, "Bu e-posta adresiyle zaten bir hesap var."],
     [
       /Password should|weak password/i,
-      "Şifre çok zayıf: en az 8 karakter, harf ve rakam içermeli.",
+      "Şifre çok zayıf: en az 8 karakter, büyük harf, küçük harf ve rakam içermeli.",
     ],
     [/rate limit|too many requests/i, "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar dene."],
     [
